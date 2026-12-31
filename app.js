@@ -111,10 +111,11 @@ function reperes(){
   return S.manuel?{...calc,...S.manuel,avis,rythme:0,main:1}:calc;
 }
 /* Repère d'un repas : on partage ce qui reste de la journée entre ce repas et ceux qui ne sont pas encore notés.
-   Le poids de chaque repas mélange une répartition courante et les habitudes des 4 dernières semaines. */
+   Le poids de chaque repas mélange une répartition courante et les habitudes des 4 dernières semaines.
+   Un repas rarement noté garde donc toujours un repère : il a pu être mangé sans être noté. */
 function partsRepas(){
   const js=[];for(let i=1;i<=28;i++){const j=decale(jour,-i),k=REPAS.map(([r])=>total(S.jours[j]?.[r]||[])[0]),t=k.reduce((a,b)=>a+b,0);if(t>=800&&k.filter(x=>x>0).length>1)js.push(k.map(x=>x/t))}
-  const perso=js.length>=5,p=REPAS.map(([,,f],i)=>{if(!perso)return f;const h=js.reduce((a,x)=>a+x[i],0)/js.length;return h<.03?0:(h+f)/2}),t=p.reduce((a,b)=>a+b,0);
+  const perso=js.length>=5,p=REPAS.map(([,,f],i)=>{if(!perso)return f;return(js.reduce((a,x)=>a+x[i],0)/js.length+f)/2}),t=p.reduce((a,b)=>a+b,0);
   return{perso,p:p.map(x=>x/t)};
 }
 const FIN={petitdej:11,dejeuner:15,gouter:18,diner:24}; // après cette heure, un repas vide est considéré comme sauté
@@ -140,7 +141,7 @@ function assiette(parts,{avance,titre='',cl='ass'}={}){
   const s=parts.reduce((t,p)=>t+p.v,0);let a=0;
   const w=s?parts.filter(p=>p.v>0).map(p=>{const b=a+p.v/s,o=`<g fill="${p.c}">${part(50,50,29,a,b)}</g>`;a=b;return o}).join(''):'';
   const c=2*Math.PI*44;
-  return`<svg class="${cl}" viewBox="0 0 100 100" role="img" aria-label="${esc(titre)}"><circle cx="50" cy="52" r="47" fill="#2a153030"/><circle cx="50" cy="50" r="47" fill="#fffaf0"/><circle cx="50" cy="50" r="33" fill="#f3e9da"/><circle cx="50" cy="50" r="31.500" fill="#fffdf8"/>${w}${s?'<circle cx="50" cy="50" r="29" fill="none" stroke="#fffdf8" stroke-width="1"/>':''}${avance!=null?`<circle cx="50" cy="50" r="44" fill="none" stroke="#2a1530" stroke-width="3.500" stroke-linecap="round" stroke-dasharray="${(c*Math.min(1,avance)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>`:''}</svg>`;
+  return`<svg class="${cl}" viewBox="0 0 100 100" role="img" aria-label="${esc(titre)}"><circle cx="50" cy="52" r="47" fill="#2a153030"/><circle cx="50" cy="50" r="47" fill="#fffaf0"/><circle cx="50" cy="50" r="33" fill="#f3e9da"/><circle cx="50" cy="50" r="31.500" fill="#fffdf8"/>${w}${s?'<circle cx="50" cy="50" r="29" fill="none" stroke="#fffdf8" stroke-width="1"/>':''}${avance!=null?`<circle cx="50" cy="50" r="44" fill="none" stroke="#2a1530" stroke-opacity=".16" stroke-width="3.500"/><circle cx="50" cy="50" r="44" fill="none" stroke="#2a1530" stroke-width="3.500" stroke-linecap="round" stroke-dasharray="${(c*Math.min(1,avance)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>`:''}</svg>`;
 }
 const TEINTES={halloumi:'#f1e2b8',tomate:'#d8432e',lentille:'#c98235',riz:'#f1dfb4',brocoli:'#56803a',saumon:'#f08a6c',coco:'#f7efe2',oignon:'#c79bb8',ail:'#eadfc8',citron:'#f6cf3b',feta:'#efe8dc',concombre:'#9cc27a',poivron:'#c9341f',mais:'#f5bd2e',pate:'#ecc77a',thon:'#cf9a86',oeuf:'#f7b92f',champignon:'#b79a80',epinard:'#3f6b34',emmental:'#f3cf6e',avoine:'#d9bd8d',lait:'#f7f3ea',banane:'#f3db76',myrtille:'#4c4a86',amande:'#a86f43',pain:'#b97b3f',avocat:'#a5bf5a',tofu:'#efe2c6',carotte:'#ee8431',cabillaud:'#f2ddd0',poireau:'#8db05e',butternut:'#eda040',quinoa:'#dcc08a',sardine:'#8d9aa8',crevette:'#f4977c',courgette:'#77a04b',aubergine:'#57316b',salade:'#86b052',sarrasin:'#8a6a52',houmous:'#dfbf87',framboise:'#cf3057',noix:'#9a6a40',fraise:'#dd3340',chia:'#5b5560',soja:'#eadfca',poulet:'#e6b483',beurre:'#f5d568',betterave:'#8f1f4d',maquereau:'#76889c',persil:'#4d8a3c',yaourt:'#f7f3ea',skyr:'#f7f3ea',jambon:'#eea9a4',chocolat:'#6b4028',cacao:'#6b4028',cola:'#4a2a1e',orange:'#f39a2d',jus:'#f5b13d',pizza:'#dd7a3a',chips:'#eec35a',frite:'#eec35a',biscuit:'#cf9d5c',cookie:'#b77f45',cereale:'#d9b06a',brioche:'#dba25a',compote:'#dfc06a',miel:'#e3a52b',confiture:'#b5304a',cafe:'#5a3a28',nugget:'#d99a4c',steak:'#8c4a36',boeuf:'#8c4a36',saucisse:'#c26a4c',saucisson:'#a8453c',porc:'#e2a08e',dinde:'#ecc3a0',mozzarella:'#f7f3ea',camembert:'#f2e6c4',comte:'#efcf7c',ketchup:'#c9341f',pesto:'#5f8a3a'};
 const teinte=k=>TEINTES[cle(k)[0]]||(/terre/.test(k)?'#e9c465':/patate/.test(k)?'#e5803a':/chiche/.test(k)?'#dbb067':/haricot/.test(k)?'#8e3b2f':/chou/.test(k)?'#efe6cf':/fromage/.test(k)?'#f6efe2':/graine/.test(k)?'#6f8a4a':'#cdb48f');
@@ -192,7 +193,7 @@ function vJournal(){
   return`<header class="nappe"><div class="in">
   <div class="li"><div class="grow"><h1 class="une">${esc(titreJour(jour))}</h1><p class="pt une">${jour===a?dateLongue(a):`<button class="retj" data-a="jour" data-j="${a}">Revenir à aujourd'hui</button>`}</p></div><span class="calb">${bi('calendrier','cal','Choisir une date dans le calendrier')}<input type="date" id="cal" value="${jour}" max="${a}" tabindex="-1" aria-hidden="true"></span></div>
   ${semaines()}
-  <div class="jour"><div><div class="gros num">${nb(t[0])}</div><b>kcal mangées</b>${ok?`<p class="pt">${reste>=0?`${nb(reste)} sous ton repère de ${nb(R.k)}`:`${nb(-reste)} au-dessus de ton repère de ${nb(R.k)}`}${R.sport?`, dont ${nb(R.sport)} pour le sport`:''}</p>`:t[0]?'':'<p class="pt">Assiette vide pour le moment.</p>'}</div>
+  <div class="jour"><div><div class="gros num">${nb(t[0])}</div><b>kcal mangées</b>${ok?`<p class="pt">${reste>=0?`${nb(reste)} sous ton repère de ${nb(R.k)}`:`${nb(-reste)} au-dessus de ton repère de ${nb(R.k)}`}${R.sport?`, dont ${nb(R.sport)} pour le sport`:''}</p>`:t[0]?'':'<p class="pt">Assiette vide pour le moment.</p>'}${ok||R?.refus?'':`${R?`<p class="pt">Repères en pause, il manque : ${R.manque.join(', ')}.</p>`:''}<button class="retj" data-a="voirReperes">${R?'Compléter mon profil':'Afficher mes repères'}</button>`}</div>
   ${assiette(macros.map(m=>({v:t[m[2]]*m[4],c:m[3]})),{avance:ok?t[0]/R.k:null,titre:'Part des glucides, protéines et lipides dans les calories'})}</div>
   <div class="mac">${macros.map(m=>`<div><b class="num">${nb(t[m[2]])} g</b><span class="pt"><i style="background:${m[3]}"></i>${m[1]}</span>${ok?`<div class="jauge"><span style="width:${Math.min(100,t[m[2]]/R[m[0]]*100)}%;background:${m[3]}"></span></div><span class="pt num">sur ${nb(R[m[0]])} g</span>`:''}</div>`).join('')}</div>
   </div></header>
@@ -307,44 +308,66 @@ const ligneAlim=(a,act='choisir')=>{const k=a.pt?a.v[0]*a.pt/100:a.v[0];return`<
    (il annonce la photo puis coupe) : on passe alors par la copie officielle chez Amazon, rangée par numéro de photo.
    Ce numéro est gardé au bout de l'adresse (…200.jpg#7) ; sinon on le demande à la fiche du produit, 10 fois par minute au plus.
    Les photos reçues restent dans le téléphone (cache « photos », 300 au plus). */
-const PH={pret:new Map,file:[],essais:new Map,rate:0,pause:0,actif:false,ko:0,panne:0,api:[]};
+const PH={pret:new Map,file:[],essais:new Map,num:new Map,vues:new Set,api:[],actifs:0,lot:false,lotKo:0,prochain:0,ko:0,panne:0};
 const COPIE='https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/';
 const montrer=(i,src)=>{i.onload=()=>i.parentNode?.classList.add('on');i.src=src};
 const poser=(u,src)=>$$('img[data-im]').forEach(i=>{if(i.dataset.im===u&&!i.src)montrer(i,src)});
 const dormir=ms=>new Promise(r=>setTimeout(r,ms));
 async function prendrePhoto(u,ms){const c=new AbortController,t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw r.status;return await r.blob()}finally{clearTimeout(t)}}
-async function numeroPhoto(u,dossier,face){
-  const n=u.split('#')[1];if(n)return n;
-  PH.api=PH.api.filter(t=>t>Date.now()-60000);if(PH.api.length>=10)throw 'attente';PH.api.push(Date.now());
-  const im=(await appel(`${OFF}/api/v2/product/${dossier.replace(/\//g,'')}.json?fields=images`,6000)).product?.images,x=(im?.[face]||im?.front)?.imgid;
-  if(!x)throw 404;return x;
+/* La copie officielle range les photos par numéro. La recherche le donne parfois. Sinon : la fiche du produit pour ce qui est à l'écran (rapide, 8 par minute au plus),
+   et un seul appel groupé pour tout le reste (plus lent, et parfois refusé quand leur serveur est chargé). */
+const codePhoto=u=>{const c=(u.match(/products\/([\d/]+)\/front/)?.[1]||'').replace(/\//g,'').replace(/^0+/,'');return c&&c.padStart(c.length>8?13:8,'0')};
+const numPhoto=u=>u.split('#')[1]||(codePhoto(u)?PH.num.get(u):0); // indéfini : pas encore demandé ; 0 : introuvable
+const rangement=u=>codePhoto(u).padStart(13,'0').replace(/^(...)(...)(...)/,'$1/$2/$3/'); // la copie complète les codes courts avec des zéros
+const noterNum=(u,im)=>PH.num.set(u,(im?.[u.match(/\/(front_\w+)\./)?.[1]]||im?.front)?.imgid||0);
+const sansNum=()=>[...new Set([...PH.file,...$$('img[data-im]').map(x=>x.dataset.im)])].filter(u=>numPhoto(u)===undefined&&!PH.pret.has(u));
+function fichesPhotos(){
+  PH.api=PH.api.filter(t=>t>Date.now()-60000);
+  for(const u of PH.file.filter(u=>numPhoto(u)===undefined&&!PH.vues.has(u)&&aLecran(u)).slice(0,Math.min(5,8-PH.api.length))){
+    PH.vues.add(u);PH.api.push(Date.now());
+    appel(`${OFF}/api/v2/product/${codePhoto(u)}.json?fields=images`,6000).then(d=>{noterNum(u,d.product?.images);viderFile()},()=>{})}
 }
+async function numeros(){
+  if(PH.lot)return;PH.lot=true;await dormir(150);fichesPhotos();await dormir(Math.max(600,PH.prochain-Date.now()));
+  const l=sansNum().slice(0,40);
+  if(l.length){PH.prochain=Date.now()+8000; // 10 recherches par minute au plus chez Open Food Facts
+    try{const d=await appel(`${OFF}/api/v2/search?code=${[...new Set(l.map(codePhoto))].join(',')}&fields=code,images&page_size=40`,9000),m=new Map((d.products||[]).map(p=>[String(p.code).replace(/^0+/,''),p.images]));
+      for(const u of l)if(!PH.num.has(u))noterNum(u,m.get(codePhoto(u).replace(/^0+/,'')));PH.lotKo=0}
+    catch{PH.prochain=Date.now()+3000*++PH.lotKo;if(PH.lotKo>3){PH.lotKo=0;l.forEach(u=>PH.num.has(u)||PH.num.set(u,0))}}}
+  PH.lot=false;viderFile();
+}
+/* La copie d'abord : le serveur principal, souvent en panne, ne sert que si elle n'a pas la photo. */
 async function recevoirPhoto(u){
-  let b;
-  if(Date.now()>PH.panne)try{b=await prendrePhoto(u.split('#')[0],5000);PH.ko=0}catch(e){if(!(e>=400&&e<500)&&++PH.ko>1)PH.panne=Date.now()+600000}
-  if(!b){const m=u.match(/products\/([\d/]+)\/(front_\w+)\./);if(!m)throw 404;b=await prendrePhoto(`${COPIE}${m[1]}/${await numeroPhoto(u,m[1],m[2])}.400.jpg`,8000)}
+  const n=numPhoto(u);let b,err=404;
+  if(n)try{b=await prendrePhoto(`${COPIE}${rangement(u)}/${n}.400.jpg`,8000)}catch(e){err=e}
+  if(!b&&Date.now()>PH.panne)try{b=await prendrePhoto(u.split('#')[0],5000);PH.ko=0}catch(e){err=e;if(!(e>=400&&e<500)&&++PH.ko>1)PH.panne=Date.now()+600000}
+  if(!b)throw err;
   try{const c=await caches.open('photos');await c.put(u,new Response(b));const k=await c.keys();for(const x of k.slice(0,Math.max(0,k.length-300)))await c.delete(x)}catch{}
   return URL.createObjectURL(b);
 }
-async function viderFile(){
-  if(PH.actif)return;PH.actif=true;
-  while(PH.file.length){
-    const u=PH.file.shift();
-    if(PH.pret.has(u)||!$$('img[data-im]').some(i=>i.dataset.im===u))continue; // déjà là, ou plus à l'écran
-    try{const r=await(await caches.open('photos')).match(u);if(r){PH.pret.set(u,URL.createObjectURL(await r.blob()));poser(u,PH.pret.get(u));continue}}catch{}
-    if(APERCU)continue;
-    const att=PH.pause-Date.now();if(att>0)await dormir(att);
-    try{const x=await recevoirPhoto(u);PH.rate=0;PH.pret.set(u,x);poser(u,x);await dormir(80)}
-    catch(e){if(e==='attente'){PH.file.push(u);if(PH.file.every(x=>!x.includes('#')))await dormir(3000);continue} // trop de numéros demandés : les autres photos passent devant
-      if(e>=400&&e<500&&e!==429){PH.essais.set(u,4);continue} // photo introuvable : on n’insiste pas
-      const n=(PH.essais.get(u)||0)+1;PH.essais.set(u,n);PH.pause=Date.now()+Math.min(8000,1000*2**PH.rate++);if(n<4)PH.file.push(u)}
-  }
-  PH.actif=false;
+const aLecran=u=>$$('img[data-im]').some(i=>i.dataset.im===u);
+async function traiterPhoto(u){
+  if(PH.pret.has(u)||!aLecran(u))return;
+  try{const x=await recevoirPhoto(u);PH.pret.set(u,x);poser(u,x)}
+  catch(e){if(e>=400&&e<500&&e!==429){PH.essais.set(u,4);return} // photo introuvable : on n’insiste pas
+    const n=(PH.essais.get(u)||0)+1;PH.essais.set(u,n);if(n<4)setTimeout(()=>demander(u),1000*2**n)}
 }
-const demander=(...l)=>{l=l.filter(u=>(PH.essais.get(u)||0)<4);PH.file=[...l,...PH.file.filter(u=>!l.includes(u))];viderFile()}; // ce qui vient d’apparaître passe devant
-const VUE='IntersectionObserver'in window?new IntersectionObserver(l=>demander(...l.filter(e=>e.isIntersecting).map(e=>{VUE.unobserve(e.target);return $('img[data-im]',e.target)?.dataset.im}).filter(Boolean)),{rootMargin:'120px'}):null;
+/* Six photos à la fois. Celles dont on attend le numéro laissent passer les autres. */
+function viderFile(){
+  if(APERCU)return;
+  for(let i;PH.actifs<6&&(i=PH.file.findIndex(u=>numPhoto(u)!==undefined))>=0;){const[u]=PH.file.splice(i,1);PH.actifs++;traiterPhoto(u).finally(()=>{PH.actifs--;viderFile()})}
+  if(PH.file.some(u=>numPhoto(u)===undefined))numeros();
+}
+/* Ce qui vient d’apparaître passe devant. Une photo déjà gardée dans le téléphone s'affiche sans réseau. */
+async function demander(...l){
+  l=(await Promise.all(l.map(async u=>{if((PH.essais.get(u)||0)>3)return;
+    if(!PH.pret.has(u))try{const r=await(await caches.open('photos')).match(u);if(r)PH.pret.set(u,URL.createObjectURL(await r.blob()))}catch{}
+    if(!PH.pret.has(u))return u;poser(u,PH.pret.get(u))}))).filter(Boolean);
+  PH.file=[...new Set([...l,...PH.file])];viderFile();
+}
+const VUE='IntersectionObserver'in window?new IntersectionObserver(l=>demander(...l.filter(e=>e.isIntersecting).map(e=>{VUE.unobserve(e.target);return $('img[data-im]',e.target)?.dataset.im}).filter(Boolean)),{rootMargin:'500px',scrollMargin:'500px'}):null;
 new MutationObserver(()=>$$('img[data-im]:not([data-vu])').forEach(i=>{i.dataset.vu=1;const u=i.dataset.im;if(PH.pret.has(u))montrer(i,PH.pret.get(u));else VUE?VUE.observe(i.parentNode):demander(u)})).observe(document.body,{childList:true,subtree:true});
-addEventListener('online',()=>{PH.essais.clear();PH.rate=PH.pause=PH.ko=PH.panne=0;$$('img[data-im]:not([src])').forEach(i=>delete i.dataset.vu);rendre()});
+addEventListener('online',()=>{PH.essais.clear();PH.num.clear();PH.vues.clear();PH.lotKo=PH.ko=PH.panne=0;$$('img[data-im]:not([src])').forEach(i=>delete i.dataset.vu);rendre()});
 
 /* Recherche : les aliments locaux à chaque lettre, les marques après une courte pause ou avec la loupe. */
 const RAP=new Map();let rapKO=0;
@@ -779,7 +802,7 @@ function vProfil(){
   <section class="bloc"><div class="gr"><label>Prénom<input id="nom" data-p="nom" value="${esc(p.nom||'')}" autocomplete="off"></label><label>Sexe<select id="sexe" data-p="sexe">${opt(p.sexe,[['','Non précisé'],['h','Homme'],['f','Femme']])}</select></label><label>Année de naissance<input id="naissance" data-p="naissance" data-num="1" inputmode="numeric" value="${p.naissance||''}"></label><label>Taille (cm)<input id="taille" data-p="taille" data-num="1" inputmode="numeric" value="${p.taille||''}"></label>
   <label>Poids actuel (kg)<input id="pp" inputmode="decimal" value="${poidsActuel()==null?'':nb(poidsActuel(),1)}"></label><label>Poids visé (kg)<input id="cible" data-p="cible" data-num="1" inputmode="decimal" value="${p.cible?nb(p.cible,1):''}"></label></div>
   <div style="display:grid;gap:14px;margin-top:14px"><label>Alimentation<select id="regime" data-p="regime">${opt(p.regime,[['','Je mange de tout'],['pescetarien','Pescétarien'],['vegetarien','Végétarien'],['vegan','Vegan']])}</select></label><label>Activité au quotidien<select id="activite" data-p="activite">${opt(p.activite,[['','Surtout assis'],['1.6','Un peu actif, marche chaque jour'],['1.8','Très actif ou métier physique']])}</select></label></div></section>
-  <section class="bloc"><h2>Repères personnels</h2><label class="li" style="padding-block:12px;font-size:16px"><input type="checkbox" data-c="reperes" ${S.reperes?'checked':''}><span>Afficher des quantités conseillées</span></label>
+  <section class="bloc" id="reperes"><h2>Repères personnels</h2><label class="li" style="padding-block:12px;font-size:16px"><input type="checkbox" data-c="reperes" ${S.reperes?'checked':''}><span>Afficher des quantités conseillées</span></label>
   ${S.reperes?`<label>Mon objectif<select id="but" data-p="but">${opt(p.but,[['','Garder mon poids'],['perdre','Perdre du poids doucement'],['vite','Perdre du poids plus vite']])}</select></label><div class="note" style="margin-top:12px">${R.manque?`Il manque : ${R.manque.join(', ')}.`:R.refus?R.refus:`<b class="num">${nb(R.k)} kcal par jour${R.main?' (réglé à la main)':''}</b><br><span class="num">${nb(R.g)} g glucides, ${nb(R.p)} g protéines, ${nb(R.l)} g lipides</span><p class="pt" style="margin-top:6px">${R.avis?R.avis+'<br>':''}Dépense estimée : ${nb(Math.round(R.dep/10)*10)} kcal.${R.rythme?` Rythme prévu : environ ${nb(R.rythme,1)} kg par mois.`:''} C'est une estimation, à ajuster selon ta faim et ta courbe.</p><button class="txt" data-a="expliquer">Comment c'est calculé</button><br><button class="txt" data-a="manuel">Ajuster moi-même</button>`}</div><p class="pt" style="margin-top:10px">Grossesse, maladie, traitement ou trouble alimentaire, présent ou passé : laisse les repères désactivés et vois un professionnel de santé.</p>`:'<p class="pt">Désactivé : tu vois seulement ce que tu manges, sans objectif.</p>'}</section>
   ${blocMes('produits')}
   ${blocMes('recettes')}
@@ -793,6 +816,7 @@ const A={
   retour,fermer,
   jour:d=>{jour=d.j;rendre()},
   repas(d){depuisAccueil=true;location.hash='repas-'+d.r},
+  voirReperes(){location.hash='profil';setTimeout(()=>(reperes()?.manque?$('h1'):$('#reperes'))?.scrollIntoView(),120)},
   accueil(){depuisAccueil?history.back():location.replace('#journal')},
   scannerRepas(d){A.ajouter({r:d.r});A.scan({})},
   calendrier(){const c=$('#cal');try{c.showPicker()}catch{c.focus();c.click()}},
@@ -857,7 +881,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.p){const v=d.num?lire(t.value):t.value.trim(),b={naissance:[1900,new Date().getFullYear()],taille:[100,250],cible:[25,350]}[d.p];if(b&&v!=null&&(v<b[0]||v>b[1])){toast('Valeur à vérifier');return}S.profil[d.p]=v||'';garder();if(!d.num||S.reperes)setTimeout(rendre)}
   if(t.id==='cal'&&t.value){jour=t.value>jourStr()?jourStr():t.value;return rendre()}
   if(t.id==='pp'&&t.value&&peser(lire(t.value),jourStr()))setTimeout(rendre);
-  if(d.c==='reperes'){S.reperes=t.checked;garder();rendre()}
+  if(d.c==='reperes'){S.reperes=t.checked;garder();rendre();toast(t.checked?'Repères affichés':'Repères masqués sur l’accueil')}
   if(d.c==='course'){S.courses[d.i].ok=t.checked;garder();rendre()}
   if(t.id==='ph'&&t.files[0])lirePhoto(t.files[0],d.code||undefined);
   if(t.id==='imp'&&t.files[0])t.files[0].text().then(x=>{const o=JSON.parse(x);if(o?.v!==1||typeof o.jours!=='object'||!Array.isArray(o.poids))throw 0;ouvrir('Restaurer ce fichier ?',`<p>${Object.keys(o.jours).length} jours de repas et ${o.poids.length} pesées. Il remplacera ce qui est sur cet appareil.</p><button class="btn plein" id="ok">Restaurer</button>`,{pret(){$('#ok').onclick=()=>{S=reprendre(o);garder();fermer();toast('Données restaurées')}}})}).catch(()=>toast("Ce fichier n'est pas une sauvegarde valable"));
