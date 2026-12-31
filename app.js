@@ -138,6 +138,10 @@ dejeuner:['#a9c98b','<circle cx="24" cy="24" r="12.500" fill="#fff"/><circle cx=
 gouter:['#ffc3a8','<path d="M24 17c-3-3-13-3-13 8 0 8 5 14 9 14 2 0 2.500-1 4-1s2 1 4 1c4 0 9-6 9-14 0-11-10-11-13-8z" fill="#d8432e"/><path d="M16 22c-1.500 1.500-1.700 4-1 6" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".7"/><path d="M24 17c0-4 1-6 3-8" fill="none" stroke="#7a4a2b" stroke-width="2.600" stroke-linecap="round"/><path d="M27 13c2-4 6-5 9-4-1 4-5 6-9 4z" fill="#56803a"/>'],
 diner:['#6b4a8f','<path d="M36 5a7 7 0 1 0 6 11 8 8 0 0 1-6-11z" fill="#ffd45c"/><circle cx="8" cy="11" r="1.300" fill="#fff3d6"/><circle cx="26" cy="6" r="1.300" fill="#fff3d6"/><path d="M17 19c-2-2 2-3 0-5.500M24 19c-2-2 2-3 0-5.500" fill="none" stroke="#fff3d6" stroke-width="2.200" stroke-linecap="round" opacity=".8"/><ellipse cx="22" cy="25" rx="15" ry="3.500" fill="#f0a028"/><path d="M7 25h30c0 8-5 13-10 14H17C12 38 7 33 7 25z" fill="#fff"/><path d="M7 25h30c0 1.500-.2 3-.5 4h-29C7.200 28 7 26.500 7 25z" fill="#f3e0c4"/>']};
 const icRepas=r=>`<svg class="icr" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="${DESSIN[r][0]}"/>${DESSIN[r][1]}</svg>`;
+// Toujours assez court pour tenir sur une ligne : « Aujourd'hui », « Hier », « Mercredi 30 déc. »
+const titreJour=j=>{const a=jourStr();if(j===a||j===decale(a,-1))return nomJour(j);const d=versDate(j),an=d.getFullYear()!==new Date().getFullYear(),t=(o)=>d.toLocaleDateString('fr-FR',o);
+  return maj1(t({weekday:an?'short':'long'}))+' '+t({day:'numeric',month:'short',...(an?{year:'numeric'}:{})})};
+const maj1=s=>s[0].toUpperCase()+s.slice(1);
 const dateLongue=j=>versDate(j).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 /* Bandeau de 28 jours, fini aujourd'hui, ou autour d'un jour plus ancien choisi au calendrier */
 function semaines(){
@@ -148,7 +152,7 @@ function semaines(){
 function vJournal(){
   const t=total(duJour(jour)),R=reperes(),ok=R?.k,reste=ok?R.k-t[0]:0,a=jourStr();
   return`<header class="nappe"><div class="in">
-  <div class="li"><div class="grow"><h1>${esc(jour===a||jour===decale(a,-1)?nomJour(jour):dateLongue(jour).replace(/^./,c=>c.toUpperCase()))}</h1><p class="pt">${jour===a||jour===decale(a,-1)?dateLongue(jour):versDate(jour).getFullYear()}</p></div>${jour!==a?`<button class="retj" data-a="jour" data-j="${a}">Aujourd'hui</button>`:''}<span class="calb">${bi('calendrier','cal','Choisir une date dans le calendrier')}<input type="date" id="cal" value="${jour}" max="${a}" tabindex="-1" aria-hidden="true"></span></div>
+  <div class="li"><div class="grow"><h1 class="une">${esc(titreJour(jour))}</h1><p class="pt une">${jour===a?dateLongue(a):`<button class="retj" data-a="jour" data-j="${a}">Revenir à aujourd'hui</button>`}</p></div><span class="calb">${bi('calendrier','cal','Choisir une date dans le calendrier')}<input type="date" id="cal" value="${jour}" max="${a}" tabindex="-1" aria-hidden="true"></span></div>
   ${semaines()}
   <div class="jour"><div><div class="gros num">${nb(t[0])}</div><b>kcal mangées</b>${ok?`<p class="pt">${reste>=0?`${nb(reste)} sous ton repère de ${nb(R.k)}`:`${nb(-reste)} au-dessus de ton repère de ${nb(R.k)}`}</p>`:t[0]?'':'<p class="pt">Assiette vide pour le moment.</p>'}</div>
   ${assiette(macros.map(m=>({v:t[m[2]]*m[4],c:m[3]})),{avance:ok?t[0]/R.k:null,titre:'Part des glucides, protéines et lipides dans les calories'})}</div>
@@ -156,7 +160,12 @@ function vJournal(){
   </div></header>
   <div class="in rps">${REPAS.map(([r,n,f])=>{const es=S.jours[jour]?.[r]||[],k=total(es)[0];
     return`<section class="repas"><h2><a class="rpb" href="#repas-${r}" data-a="repas" data-r="${r}">${icRepas(r)}<span class="rpt"><b class="rpn">${n}${ic('d')}</b><span class="num">${es.length?`<b>${nb(k)} kcal</b>`:'<span class="pt">Rien de noté</span>'}${ok?`<span class="pt"> · repère ${nb(R.k*f)}</span>`:''}</span>${es.length?`<span class="pt rpl">${esc(es.map(e=>e.n).join(', '))}</span>`:''}</span></a></h2>${bi('ajouter','plus','Ajouter au '+n.toLowerCase(),`data-r="${r}"`,'plus')}</section>`}).join('')}
-  <p style="padding-block:6px 18px"><button class="btn sec plein" data-a="details">Détail : fibres, sucres, vitamines, minéraux</button></p></div>`;
+  ${t[0]?plusLoin(t):''}</div>`;
+}
+/* Trois repères de santé publique, les mêmes pour tous les adultes : 5 portions de 80 g, 30 g de fibres, 6 g de sel */
+function plusLoin(t){
+  const L=[['Fruits et légumes',(t.m.f||0)/80,5,x=>`${nb(x,1)} <small>portion${x>=2?'s':''}</small>`,'sur 5','var(--l)',0],['Fibres',t[5],30,x=>nb(x)+' <small>g</small>','sur 30 g','var(--g)',t.trou[5]],['Sel',t[7],6,x=>nb(x,1)+' <small>g</small>','6 g au plus','var(--doux)',t.trou[7]]];
+  return`<button class="loin" data-a="details"><span class="li entre"><b class="rpn">Au-delà des calories</b>${ic('d')}</span><span class="tr3">${L.map(([n,x,ref,f,sur,c,trou])=>`<span><span class="pt">${n}</span><b class="num">${trou?'≥ ':''}${f(x)}</b><span class="jauge"><span style="width:${Math.min(100,x/ref*100)}%;background:${c}"></span></span><span class="pt num">${sur}</span></span>`).join('')}</span><span class="pt">Vitamines, minéraux, et où les trouver</span></button>`;
 }
 /* Page d'un repas */
 function vRepas(r){
@@ -168,9 +177,14 @@ function vRepas(r){
   <div class="mac">${macros.map(m=>`<div><b class="num">${nb(t[m[2]])} g</b><span class="pt"><i style="background:${m[3]}"></i>${m[1]}</span></div>`).join('')}</div>`:''}</div></header>
   <div class="in rpp">${es.length?`<h2>${es.length} aliment${es.length>1?'s':''}</h2><div class="liste">${es.map((e,i)=>`<button class="prod" data-a="entree" data-r="${r}" data-i="${i}">${vignette(alim(e.id)||{n:e.n,t:cle(e.n),m:e.m||{}})}<span><b class="nomp">${esc(e.n)}</b><span class="pt num">${qte(e)}</span></span><span class="num kc"><b>${nb(e.v[0]*e.g/100)}</b><span class="pt">kcal</span></span></button>`).join('')}</div>`:`<p class="vide">Rien de noté pour ce ${bas}.</p>`}
   <button class="btn plein" data-a="ajouter" data-r="${r}">Ajouter un aliment</button><button class="btn sec plein scs" data-a="scannerRepas" data-r="${r}">${ic('scan')}Scanner un produit</button>
-  ${hier?`<button class="btn sec plein" data-a="hier" data-r="${r}">Reprendre celui de la veille</button>`:''}${es.length?`<button class="txt" data-a="details" data-r="${r}">Fibres, sucres, vitamines, minéraux</button>`:''}</div>`;
+  ${hier?`<button class="btn sec plein" data-a="hier" data-r="${r}">Reprendre celui de la veille</button>`:''}${es.length?`<button class="txt" data-a="details" data-r="${r}">Voir les vitamines et minéraux de ce repas</button>`:''}</div>`;
 }
-function lignesNut(t,n=1){return NUT.map((x,i)=>`<div class="nut"><span${/^dont/.test(x[0])?' style="padding-left:16px"':''}>${x[0]}</span><b class="num">${t.trou?.[i]&&t[i]?'≥ ':''}${t.trou?.[i]&&!t[i]?'–':nb(t[i]/n,x[2])+' '+x[1]}</b><span class="pt num" style="text-align:right">${x[3]?nb(t[i]/n/x[3]*100)+' %':''}</span>${x[3]?`<div class="jauge"><span style="width:${Math.min(100,t[i]/n/x[3]*100)}%"></span></div>`:''}</div>`).join('')}
+const SOURCES={1:'Œufs, poisson, viande, légumes secs, tofu',5:'Légumes secs, pain complet, fruits, légumes',8:'Sardine, maquereau, saumon, hareng',9:'Laitages, sardines avec arêtes, amandes, eaux calciques',10:'Boudin noir, viande rouge, lentilles, tofu',11:'Poisson, fruits de mer, laitages, sel iodé',12:'Oléagineux, chocolat noir, céréales complètes',13:'Légumes secs, pomme de terre, banane, épinards',14:'Viande, huîtres, fromage, légumes secs',15:'Foie, carotte, patate douce, beurre',16:'Poisson gras, jaune d’œuf, et le soleil',17:'Huile de tournesol ou de colza, amandes, noisettes',18:'Kiwi, agrumes, poivron, brocoli',19:'Porc, céréales complètes, légumes secs',20:'Laitages, œufs, foie, amandes',21:'Volaille, poisson, viande, céréales complètes',22:'Volaille, poisson, pomme de terre, banane',23:'Légumes verts, légumes secs, foie',24:'Viande, poisson, œufs, laitages'};
+const GROUPES=[['L’essentiel',[0,1,2,4,3,6,8,5,7]],['Minéraux',[9,10,11,12,13,14]],['Vitamines',[15,16,17,18,19,20,21,22,23,24]]],MAXI=new Set([4,6,7]);
+/* Détail lisible : une valeur, sa référence pour une journée, et les aliments qui en apportent */
+function lignesNut(t,n=1){return GROUPES.map(([g,L])=>`<section><h3>${g}</h3><div class="liste">${L.map(i=>{const x=NUT[i],v=t[i]/n,vide=t.trou?.[i]&&!t[i];
+  return`<div class="nut"><span${/^dont/.test(x[0])?' style="padding-left:16px"':''}>${x[0]}${SOURCES[i]?`<span class="pt">${SOURCES[i]}</span>`:''}</span><span class="nuv num"><b>${vide?'non connu':(t.trou?.[i]?'≥ ':'')+nb(v,x[2])+' '+x[1]}</b>${x[3]?`<span class="pt">${MAXI.has(i)?`${nb(x[3],1)} ${x[1]} au plus`:`sur ${nb(x[3],1)} ${x[1]}`}</span>`:''}</span>${x[3]?`<div class="jauge"><span style="width:${Math.min(100,v/x[3]*100)}%;background:${MAXI.has(i)?'var(--doux)':'var(--l)'}"></span></div>`:''}</div>`}).join('')}</div></section>`).join('')}
+const AIDE='<p class="pt">La barre verte est pleine quand la référence d’une journée est atteinte. La grise montre un maximum conseillé. Pas besoin de tout remplir chaque jour : c’est la moyenne sur la semaine qui compte. « ≥ » veut dire « au moins », car certains produits n’indiquent pas cette valeur.</p>';
 
 /* ---------- ajout d'aliments ---------- */
 let choix=null; // {titre, cb(aliment,g), sansRecettes}
@@ -508,8 +522,8 @@ const A={
   entree(d){const l=S.jours[jour][d.r],e=l[d.i];choix={repas:d.r};
     ouvrirQuantite({...e,d:'',u:'',q:e.g,pr:e.id.startsWith('p:')?S.produits.find(p=>'p:'+p.id===e.id&&p.code):null},{g:e.g,bouton:'Enregistrer',extra:`<label>Repas<select id="er">${opt(d.r,REPAS)}</select></label><button class="txt" data-a="enlever" data-r="${d.r}" data-i="${d.i}">Retirer du repas</button>`,fin(a,g){const r=$('#er').value;e.g=g;if(r!==d.r){l.splice(d.i,1);(S.jours[jour][r]??=[]).push(e)}garder();fermer()}})},
   enlever:d=>{S.jours[jour][d.r].splice(d.i,1);garder();fermer();toast('Retiré')},
-  details(d){const t=total(d.r?S.jours[jour]?.[d.r]||[]:duJour(jour));ouvrir(d.r?nomRepas(d.r):nomJour(jour),`<p class="pt">En pourcentage des références journalières de l'étiquetage européen (fibres : Anses). « ≥ » : au moins, car un produit ne donne pas cette valeur.</p><div class="liste">${lignesNut(t)}</div>`,{haut:1})},
-  moyennes(){const js=semaine().filter(j=>duJour(j).length);ouvrir('Moyenne par jour',`<p class="pt">Sur ${js.length} jour${js.length>1?'s':''} noté${js.length>1?'s':''}.</p><div class="liste">${lignesNut(total(js.flatMap(duJour)),js.length)}</div>`,{haut:1})},
+  details(d){const t=total(d.r?S.jours[jour]?.[d.r]||[]:duJour(jour));ouvrir(d.r?nomRepas(d.r):nomJour(jour),`${AIDE}${lignesNut(t)}`,{haut:1})},
+  moyennes(){const js=semaine().filter(j=>duJour(j).length);ouvrir('Moyenne par jour',`<p class="pt">Sur ${js.length} jour${js.length>1?'s':''} noté${js.length>1?'s':''}.</p>${AIDE}${lignesNut(total(js.flatMap(duJour)),js.length)}`,{haut:1})},
   rescan(){pile.pop();A.scan({},1)},
   scan(d,s){scanSuite=s===1;ouvrir('Scanner',`<div class="cadre"><video id="vid" playsinline muted></video></div><p id="sm">Démarrage de la caméra…</p><form data-f="code" class="li"><input id="cb" inputmode="numeric" placeholder="Ou tape les chiffres" aria-label="Chiffres du code-barres" autocomplete="off"><button class="btn">Chercher</button></form>`,{scan:1,pret:scanner})},
   etiquette(d){if(!d.code)viaScan=false;ouvrir("Lire l'étiquette",`<p>Cadre seulement le tableau nutritionnel, bien droit et net. La photo reste dans ton téléphone.</p><label class="btn plein" style="display:block;cursor:pointer;font-size:16px">Prendre ou choisir une photo<input type="file" id="ph" data-code="${esc(d.code||'')}" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label><p id="em" class="pt" role="status"></p>`,{passage:1})},

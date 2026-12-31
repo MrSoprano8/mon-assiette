@@ -35,7 +35,12 @@ button{cursor:pointer;border:0;background:none;padding:0;min-height:44px;touch-a
 .mac i,.pas{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px;border:2px solid var(--surnappe);vertical-align:-1px}
 .jauge{height:7px;border-radius:9px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden;margin-top:6px}.jauge span{display:block;height:100%;border-radius:9px}
 .calb{position:relative;flex:none}.calb input{position:absolute;inset:0;opacity:0;pointer-events:none;width:44px;height:44px;min-height:0;margin:0;padding:0}
-.retj{background:var(--surnappe);color:var(--nappe);border-radius:99px;padding:6px 14px;font-weight:650;font-size:14px;flex:none}
+.une{white-space:nowrap}h1.une{font-size:clamp(26px,8.200vw,32px)}
+.retj{position:relative;min-height:0;font-weight:650;text-decoration:underline;text-underline-offset:3px}.retj::after{content:"";position:absolute;inset:-10px -8px -8px}
+.loin{background:var(--champ);border-radius:20px;padding:14px;text-align:left;display:grid;gap:12px;margin-bottom:16px;width:100%}
+.loin svg{width:18px;height:18px;fill:none;stroke:var(--doux);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.tr3{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px}.tr3>span{display:grid;gap:2px;align-content:start}.tr3 .pt{font-size:13px;white-space:nowrap}
+.tr3 b{font:700 20px/1.2 Gabarito,sans-serif}.tr3 small{font:600 13px Figtree,sans-serif}.tr3 .jauge{display:block;margin:4px 0}
 .sem{position:relative;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:8px -18px 6px;padding:2px 18px}.sem::-webkit-scrollbar{display:none}
 .sem button{flex:0 0 46px;display:grid;justify-items:center;gap:1px;padding:7px 0;border-radius:16px;line-height:1.2}
 .sem span{font-size:13px}.sem b{font:700 19px/1.2 Gabarito,system-ui,sans-serif}
@@ -92,7 +97,7 @@ svg.courbe{width:100%;height:190px;display:block}
 .barres{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:150px;align-items:end;text-align:center;font-size:13px}
 .barres div{display:flex;flex-direction:column;justify-content:end;height:100%;gap:4px}.barres i{display:block;background:var(--g);border-radius:7px 7px 0 0;min-height:2px}
 .conseil{padding-block:14px}.conseil h3{margin-bottom:4px}
-.nut{display:grid;grid-template-columns:minmax(0,1fr) auto 52px;gap:4px 12px;padding:8px 0;align-items:baseline}
+.nut{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:11px 0;align-items:start}.nut .pt{display:block;font-size:13px;line-height:1.35}.nuv{text-align:right}.corps section h3{margin:10px 0 2px}
 .nut .jauge{grid-column:1/-1;margin:0;height:5px}.nut .jauge span{background:var(--l)}
 #vue .puces[role=group]{gap:6px}#vue .puces[role=group] button{padding-inline:12px}
 /* recherche et produits */
