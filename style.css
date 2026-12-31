@@ -145,3 +145,6 @@ svg.courbe{width:100%;height:190px;display:block}
 button.ana{width:100%;text-align:left}.ana svg{width:18px;height:18px;fill:none;stroke:var(--doux);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;display:block}
 .etq,.fad b{display:flex;align-items:center;gap:9px}.etq i,.fad i{width:12px;height:12px;border-radius:50%;flex:none}.fad{display:grid;gap:6px}.fad+.fad{margin-top:10px}.fad p+.src{margin-bottom:6px}
 .src{color:var(--accent);font-size:14px;font-weight:600;display:inline-block;padding-block:6px}
+/* sport */
+.prod.sp{grid-template-columns:minmax(0,1fr) auto}.dur{gap:8px}.dur button{padding:9px 13px}.ch{background:var(--champ);border-radius:14px;padding:10px 14px;text-align:left;border:2px solid transparent}.ch b,.ch .pt{display:block;line-height:1.35}.ch[aria-pressed=true]{border-color:var(--btn);background:color-mix(in srgb,var(--btn) 14%,var(--champ))}summary{cursor:pointer;font-weight:650;color:var(--accent);min-height:44px;display:flex;align-items:center}.rpt>b .pt{font-weight:400}
+.rpt .num{white-space:normal}

@@ -118,7 +118,7 @@ function partsRepas(){
   return{perso,p:p.map(x=>x/t)};
 }
 const FIN={petitdej:11,dejeuner:15,gouter:18,diner:24}; // après cette heure, un repas vide est considéré comme sauté
-function conseilRepas(r,R=reperes(),P=partsRepas()){
+function conseilRepas(r,R=reperesDu(jour),P=partsRepas()){
   if(!R?.k)return null;
   const h=new Date().getHours(),auj=jourStr(),n=REPAS.findIndex(x=>x[0]===r),w=P.p[n];if(!w)return null;
   let libre=R.k,poids=w;
@@ -152,6 +152,7 @@ function ouvrir(titre,html,opt={}){if(pile.length)pile.at(-1).y=$('#sheet').scro
 function peindre(){
   const d=$('#sheet'),f=pile.at(-1);couperCamera();
   document.body.append($('#toast'));
+  d.oninput=null;
   if(!f){if(d.open)d.close();rendre();return}
   d.className=f.opt.haut?'haut':'';
   d.innerHTML=`<div class="tete">${pile.length>1?bi('retour','g','Retour'):''}<h2>${esc(f.titre)}</h2>${f.opt.fav?coeur(f.opt.fav.id,f.opt.fav.n):''}${f.opt.suite?bi('rescan','scan','Scanner un autre produit'):''}${bi('fermer','x','Fermer')}</div><div class="corps">${typeof f.html==='function'?f.html():f.html}</div>`;
@@ -187,16 +188,17 @@ function semaines(){
     return`<button data-a="jour" data-j="${j}" ${j===jour?'aria-current="date"':''} aria-label="${dateLongue(j)}${x?', repas notés':''}"><span>${j===a?'auj.':d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')}</span><b class="num">${d.getDate()}</b><i${x?' class="on"':''}></i></button>`}).join('')}</div>`;
 }
 function vJournal(){
-  const t=total(duJour(jour)),R=reperes(),ok=R?.k,reste=ok?R.k-t[0]:0,a=jourStr(),P=ok&&partsRepas();
+  const t=total(duJour(jour)),R=reperesDu(jour),ok=R?.k,reste=ok?R.k-t[0]:0,a=jourStr(),P=ok&&partsRepas();
   return`<header class="nappe"><div class="in">
   <div class="li"><div class="grow"><h1 class="une">${esc(titreJour(jour))}</h1><p class="pt une">${jour===a?dateLongue(a):`<button class="retj" data-a="jour" data-j="${a}">Revenir à aujourd'hui</button>`}</p></div><span class="calb">${bi('calendrier','cal','Choisir une date dans le calendrier')}<input type="date" id="cal" value="${jour}" max="${a}" tabindex="-1" aria-hidden="true"></span></div>
   ${semaines()}
-  <div class="jour"><div><div class="gros num">${nb(t[0])}</div><b>kcal mangées</b>${ok?`<p class="pt">${reste>=0?`${nb(reste)} sous ton repère de ${nb(R.k)}`:`${nb(-reste)} au-dessus de ton repère de ${nb(R.k)}`}</p>`:t[0]?'':'<p class="pt">Assiette vide pour le moment.</p>'}</div>
+  <div class="jour"><div><div class="gros num">${nb(t[0])}</div><b>kcal mangées</b>${ok?`<p class="pt">${reste>=0?`${nb(reste)} sous ton repère de ${nb(R.k)}`:`${nb(-reste)} au-dessus de ton repère de ${nb(R.k)}`}${R.sport?`, dont ${nb(R.sport)} pour le sport`:''}</p>`:t[0]?'':'<p class="pt">Assiette vide pour le moment.</p>'}</div>
   ${assiette(macros.map(m=>({v:t[m[2]]*m[4],c:m[3]})),{avance:ok?t[0]/R.k:null,titre:'Part des glucides, protéines et lipides dans les calories'})}</div>
   <div class="mac">${macros.map(m=>`<div><b class="num">${nb(t[m[2]])} g</b><span class="pt"><i style="background:${m[3]}"></i>${m[1]}</span>${ok?`<div class="jauge"><span style="width:${Math.min(100,t[m[2]]/R[m[0]]*100)}%;background:${m[3]}"></span></div><span class="pt num">sur ${nb(R[m[0]])} g</span>`:''}</div>`).join('')}</div>
   </div></header>
   <div class="in rps">${REPAS.map(([r,n])=>{const es=S.jours[jour]?.[r]||[],k=total(es)[0],c=ok&&!es.length&&jour>=a&&conseilRepas(r,R,P);
     return`<section class="repas"><h2><a class="rpb" href="#repas-${r}" data-a="repas" data-r="${r}">${icRepas(r)}<span class="rpt"><b class="rpn">${n}${ic('d')}</b><span class="num">${es.length?`<b>${nb(k)} kcal</b>`:`<span class="pt">${c?`Repère : ${fourch(c)} kcal`:'Rien de noté'}</span>`}</span>${es.length?`<span class="pt rpl">${esc(es.map(e=>e.n).join(', '))}</span>`:''}</span></a></h2>${bi('ajouter','plus','Ajouter au '+n.toLowerCase(),`data-r="${r}"`,'plus')}</section>`}).join('')}
+  ${blocSport()}
   ${t[0]?blocBilan():''}</div>`;
 }
 /* Bilan de la journée : au plus un point positif et deux pistes, choisis par importance.
@@ -207,7 +209,7 @@ const portionsFL=t=>(t.m.f||0)/80;
 const citer=(l,n=3)=>{const m={vegan:0,vegetarien:1,pescetarien:2}[S.profil.regime]??3,x=l.filter(([a,v=0])=>v<=m&&permis(a)).slice(0,n).map(x=>x[0]);return x.length>1?x.slice(0,-1).join(', ')+' ou '+x.at(-1):x[0]||''};
 const phrase=(a,l,b='')=>{const c=citer(l);return c?` ${a} ${c}${b}.`:''};
 function bilan(j){
-  const es=duJour(j),t=total(es),k=t[0],R=reperes(),kg=poidsActuel(),h=new Date().getHours(),part=REPAS.map(([r])=>total(S.jours[j]?.[r]||[])[0]),nR=part.filter(x=>x>0).length;
+  const es=duJour(j),t=total(es),k=t[0],R=reperesDu(j),kg=poidsActuel(),h=new Date().getHours(),part=REPAS.map(([r])=>total(S.jours[j]?.[r]||[])[0]),nR=part.filter(x=>x>0).length;
   const cours=j===jourStr()&&!part[3]&&h<22,bien=[],piste=[];
   if(!cours&&(k<800||nR<2))return{cours,l:[],vide:'Peu de choses notées ce jour-là. Avec au moins deux repas, un petit bilan apparaît ici.'};
   const B=(p,h,x)=>bien.push([p,'b',h,x]),P=(p,h,x)=>piste.push([p,'p',h,x]);
@@ -761,6 +763,7 @@ function vSuivi(){
   <div class="in"><section class="bloc"><form data-f="poids" class="gr" style="align-items:end"><label>Poids (kg)<input id="kg" inputmode="decimal" autocomplete="off" placeholder="${kg?nb(kg,1):'70,0'}"></label><label>Date<input id="kd" type="date" value="${jourStr()}" max="${jourStr()}"></label><button class="btn" style="grid-column:1/-1">Enregistrer la pesée</button></form>
   ${l.length?`<svg id="courbe" class="courbe" role="img" aria-label="Évolution du poids" style="margin-top:18px"></svg><button class="txt" data-a="pesees">Voir et corriger les pesées</button>`:''}</section>
   <section class="bloc"><h2>Calories, 7 derniers jours</h2><p class="pt" style="margin-bottom:12px">${av.length?`Moyenne : ${nb(av.reduce((t,x)=>t+x[1],0)/av.length)} kcal sur ${av.length} jour${av.length>1?'s':''} noté${av.length>1?'s':''}`:'Rien de noté pour le moment.'}</p>${av.length?`<div class="barres">${s.map(([j,k])=>`<div><span class="num">${k?nb(k):''}</span><i style="height:${k/mx*70}%"></i><span class="pt">${versDate(j).toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')}</span></div>`).join('')}</div><button class="txt" data-a="moyennes">Moyennes de tous les nutriments</button>`:''}</section>
+  <section class="bloc"><h2 style="margin-bottom:6px">Sport, 7 derniers jours</h2>${semaineSport(jourStr())}</section>
   <section class="bloc"><h2>Conseils</h2><p class="pt">${C.n?`D'après ${C.n} jour${C.n>1?'s':''} noté${C.n>1?'s':''}${C.n<4?'. Plus fiable à partir de 4 jours complets.':'.'}`:'Note quelques repas et des conseils basés sur les repères officiels français apparaîtront ici.'}</p><div class="liste">${C.l.map(([h,p])=>`<div class="conseil"><h3>${h}</h3><p>${p}</p></div>`).join('')||(C.n?'<p class="conseil">Rien à signaler sur les points suivis. Continue comme ça.</p>':'')}</div><p class="pt" style="padding-block:8px 18px">Repères généraux pour adultes en bonne santé. Ils ne remplacent pas l'avis d'un médecin ou d'un diététicien.</p></section></div>`;
 }
 
@@ -782,7 +785,7 @@ function vProfil(){
   ${blocMes('recettes')}
   <section class="bloc"><h2 style="margin-bottom:12px">Apparence</h2><div class="seg trois" role="group" aria-label="Apparence">${[['','Auto'],['light','Clair'],['dark','Sombre']].map(([k,n])=>`<button data-a="theme" data-k="${k}" aria-pressed="${theme()===k}">${n}</button>`).join('')}</div><p class="pt" style="margin-top:8px">Auto suit le réglage de ton téléphone.</p></section>
   <section class="bloc"><h2>Sauvegarde</h2><p class="pt" style="margin-block:6px 12px">Vider les données du navigateur efface tout. Enregistre un fichier de temps en temps.</p><div class="gr"><button class="btn" data-a="exporter">Enregistrer</button><label class="btn sec" style="display:grid;place-items:center;cursor:pointer">Restaurer<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div><button class="txt" data-a="effacer" style="margin-top:8px">Tout effacer</button></section>
-  <p class="pt" style="padding-block:18px">Aliments : table Ciqual 2025, Anses. Halloumi : table CoFID 2021, Public Health England. Produits de marque : Open Food Facts, licence ODbL, photos sous licence CC BY-SA. Additifs : EFSA, Anses, OMS, Inserm et INRAE, liens dans chaque fiche. Calories de repos : formule de Mifflin-St Jeor.</p></div>`;
+  <p class="pt" style="padding-block:18px">Aliments : table Ciqual 2025, Anses. Halloumi : table CoFID 2021, Public Health England. Produits de marque : Open Food Facts, licence ODbL, photos sous licence CC BY-SA. Additifs : EFSA, Anses, OMS, Inserm et INRAE, liens dans chaque fiche. Calories de repos : formule de Mifflin-St Jeor. Calories du sport : 2024 Adult Compendium of Physical Activities.</p></div>`;
 }
 
 /* ---------- actions ---------- */
@@ -837,9 +840,9 @@ const A={
   manuel(){const R=reperes();ouvrir('Ajuster les repères',`<div class="gr">${[['k','Calories (kcal)'],['g','Glucides (g)'],['p','Protéines (g)'],['l','Lipides (g)']].map(([k,n])=>`<label>${n}<input id="m${k}" inputmode="numeric" value="${Math.round(R[k])}"></label>`).join('')}</div><button class="btn plein" id="ok">Enregistrer</button><button class="txt" id="au">Revenir au calcul automatique</button>`,{pret(){$('#ok').onclick=()=>{const m={};for(const k of'kgpl')m[k]=lire($('#m'+k).value);const mini=Math.round(Math.min(R.repos,R.dep)/10)*10;if(!Object.values(m).every(x=>x>0))return toast('Remplis les quatre valeurs');if(m.k<mini)return toast(`Pas sous ${nb(mini)} kcal sans suivi médical`);S.manuel=m;garder();fermer()};$('#au').onclick=()=>{S.manuel=null;garder();fermer()}}})},
   produit:d=>formProduit(S.produits.find(p=>p.id===d.id)),
   exporter(){if(APERCU)return toast("L'enregistrement marche une fois l'appli en ligne");const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=`mon-assiette-${jourStr()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Fichier enregistré')},
-  effacer(){ouvrir('Tout effacer ?','<p>Repas, poids, produits, recettes et stock seront supprimés de cet appareil. C’est définitif.</p><button class="btn plein" id="ok">Tout effacer</button>',{pret(){$('#ok').onclick=()=>{S=VIDE();garder();fermer();toast('Tout est effacé')}}})}
+  effacer(){ouvrir('Tout effacer ?','<p>Repas, sport, poids, produits, recettes et stock seront supprimés de cet appareil. C’est définitif.</p><button class="btn plein" id="ok">Tout effacer</button>',{pret(){$('#ok').onclick=()=>{S=VIDE();garder();fermer();toast('Tout est effacé')}}})}
 };
-Object.assign(A,ACTIONS_IDEES);
+Object.assign(A,ACTIONS_IDEES,ACTIONS_SPORT);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){e.preventDefault();A[b.dataset.a](b.dataset,b)}});
 function peser(kg,d){if(!(kg>=25&&kg<=350)){toast('Indique un poids en kg');return false}const x=S.poids.find(p=>p.d===d);if(x)x.kg=kg;else S.poids.push({d,kg});garder();return true}
 const F={
@@ -861,10 +864,10 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
 });
 
 /* ---------- démarrage ---------- */
-const V={journal:vJournal,recettes:vRecettes,suivi:vSuivi,profil:vProfil};for(const[r]of REPAS)V['repas-'+r]=()=>vRepas(r);for(const k in CATS)V['cat-'+k]=()=>vCat(k);for(const q in MES)V['mes-'+q]=()=>vMes(q);let derniere='',depuisAccueil=false;
+const V={journal:vJournal,sport:vSport,recettes:vRecettes,suivi:vSuivi,profil:vProfil};for(const[r]of REPAS)V['repas-'+r]=()=>vRepas(r);for(const k in CATS)V['cat-'+k]=()=>vCat(k);for(const q in MES)V['mes-'+q]=()=>vMes(q);let derniere='',depuisAccueil=false;
 function rendre(){
   const v=V[location.hash.slice(1)]?location.hash.slice(1):'journal',y=scrollY,f=document.activeElement?.id;
-  $('#vue').innerHTML=V[v]();$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+(v.startsWith('repas-')?'journal':v.startsWith('cat-')?'recettes':v.startsWith('mes-')?'profil':v)));
+  $('#vue').innerHTML=V[v]();$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+(v==='sport'||v.startsWith('repas-')?'journal':v.startsWith('cat-')?'recettes':v.startsWith('mes-')?'profil':v)));
   const c=$('.sem [aria-current]');if(c)c.parentNode.scrollLeft=c.offsetLeft-(c.parentNode.clientWidth-c.offsetWidth)/2;
   if(v==='suivi'&&S.poids.length)dessinerCourbe();
   scrollTo(0,v===derniere?y:v==='recettes'&&derniere.startsWith('cat-')?yRec:v==='profil'&&derniere.startsWith('mes-')?yProf:0);if(f&&v===derniere&&!$('#sheet').open)document.getElementById(f)?.focus({preventScroll:true});derniere=v;
