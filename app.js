@@ -148,7 +148,7 @@ const plat=r=>assiette(r.i.filter(i=>!i[4]||r.mien).map(i=>({v:i[1],c:teinte(r.m
 
 /* ---------- panneaux ---------- */
 const pile=[];
-function ouvrir(titre,html,opt={}){pile.push({titre,html,opt});peindre()}
+function ouvrir(titre,html,opt={}){if(pile.length)pile.at(-1).y=$('#sheet').scrollTop;pile.push({titre,html,opt});peindre()}
 function peindre(){
   const d=$('#sheet'),f=pile.at(-1);couperCamera();
   document.body.append($('#toast'));
@@ -158,7 +158,7 @@ function peindre(){
   if(!d.open)d.showModal();d.scrollTop=0;f.opt.pret?.();
 }
 const coeur=(id,n)=>`<button class="ic coeur" data-a="fav" data-id="${esc(id)}" aria-pressed="${estFav(id)}" aria-label="${esc(n)} dans mes favoris">${ic('coeur')}</button>`;
-const retour=()=>{pile.pop();peindre()},fermer=()=>{pile.length=0;peindre()};
+const retour=()=>{pile.pop();const y=pile.at(-1)?.y;peindre();if(y)$('#sheet').scrollTop=y},fermer=()=>{pile.length=0;peindre()};
 $('#sheet').addEventListener('cancel',e=>{e.preventDefault();retour()});
 $('#sheet').addEventListener('close',()=>{if(pile.length){pile.length=0;couperCamera();rendre()}});
 $('#sheet').addEventListener('click',e=>{if(e.target===e.currentTarget)fermer()});
@@ -377,6 +377,31 @@ function ouvrirAjout(c){choix=c;let q='',tout=false,M=null,mode=c.repas&&c.recet
     i.oninput=()=>{q=i.value;tout=false;clearTimeout(attente);dessine();if(q.trim().length>=3&&!APERCU)attente=setTimeout(()=>lance(false),500)};
     F.cherche=()=>{q=i.value;clearTimeout(attente);i.blur();lance(true)};dessine()}});
 }
+/* Additifs : ce qu'on en sait, avec le niveau de preuve et la source. L'étiquette ne donne pas la quantité : on ne juge jamais le produit. */
+const NIV=[['Pas d’alerte dans nos sources','#9a929c'],['Pas d’inquiétude particulière','#9a929c'],['Lien observé, pas prouvé','#e0ac00'],['Dose parfois dépassée','#e07600'],['Alerte d’une agence sanitaire','#d63a10']];
+const codeAd=a=>ADDITIFS[a]&&!/^e\d+[a-z]?[ivx]+$/.test(a)?a:a.replace(/[ivx]+$/,'');
+const nomAd=c=>`${c[0].toUpperCase()+c.slice(1)}${ADDITIFS[c]?.[0]?' '+ADDITIFS[c][0].toLowerCase():''}`;
+function faitsAd(c){
+  const l=FAITS.filter(f=>f[0].split(' ').includes(c)),r=ADDITIFS[c]?.[1]||0,D=DOSE[c];
+  if(r&&D&&!l.some(f=>f[1]>=3))l.unshift([c,3,`Selon l’EFSA, ${D[1]?'des personnes qui en consomment beaucoup, adultes compris,':'des enfants ou des ados qui en consomment beaucoup'} peuvent dépasser la dose journalière sûre. Évaluation de ${D[0]}.`,'dose']);
+  return l.slice().sort((a,b)=>b[1]-a[1]);
+}
+const nivAd=c=>Math.max(0,...faitsAd(c).map(f=>f[1]));
+const ligneAd=c=>{const n=nivAd(c);return`<button class="ana" data-a="additif" data-c="${esc(c)}"><span><b>${esc(nomAd(c))}</b><span class="pt">${NIV[n][0]}</span></span><span class="num">${ic('d')}</span><i style="background:${NIV[n][1]}"></i></button>`};
+function blocAdditifs(p){
+  const l=[...new Set((p.ad||[]).map(codeAd))].map(c=>[c,nivAd(c)]).sort((a,b)=>b[1]-a[1]);if(!l.length)return'';
+  const vus=l.filter(x=>x[1]>1),reste=l.filter(x=>x[1]<2).map(x=>x[0]),n=reste.length;
+  return`<h3 style="margin-top:14px">${l.length} additif${l.length>1?'s':''}</h3><div class="liste">${vus.map(x=>ligneAd(x[0])).join('')}${n===1?ligneAd(reste[0]):n?`<button class="ana" data-a="additifs" data-l="${esc(reste.join(' '))}"><span><b>${n} ${vus.length?'autres ':''}sans alerte</b><span class="pt">${esc(reste.map(c=>c[0].toUpperCase()+c.slice(1)).join(', '))}</span></span><span class="num">${ic('d')}</span><i style="background:${NIV[0][1]}"></i></button>`:''}</div>`;
+}
+const lienSrc=k=>`<a class="src" href="${SRC[k][1]}" target="_blank" rel="noopener noreferrer">Source : ${SRC[k][0]}</a>`;
+function ficheAdditif(c){
+  const l=faitsAd(c),n=nivAd(c),u=[...(FAMILLE[c]||'')].map(x=>USAGE[x]).slice(0,2),prat=[...new Set(l.map(f=>f[4]).filter(Boolean))],etude=l.some(f=>/^(ed|em|co)/.test(f[3])),pct=l.some(f=>f[1]===2&&/%/.test(f[2])&&!/par tranche/.test(f[2])),gr=[4,3,2,1].map(k=>[k,l.filter(f=>f[1]===k)]).filter(x=>x[1].length);
+  return`<p class="etq"><i style="background:${NIV[n][1]}"></i><b>${NIV[n][0]}</b></p>${u.length?`<h3>À quoi il sert</h3><p>${u.map(x=>`${x[0]} : ${x[1][0].toLowerCase()+x[1].slice(1)}`).join('<br>')}</p>`:''}
+  ${gr.length?`<h3>Ce qu’on en sait</h3>${gr.map(([k,f])=>`<div class="note fad"><b><i style="background:${NIV[k][1]}"></i>${NIV[k][0]}</b>${f.map(x=>`<p>${x[2]}</p>${lienSrc(x[3])}`).join('')}</div>`).join('')}`:'<h3>Ce qu’on en sait</h3><p>Nos sources ne signalent pas de problème. Ça ne prouve pas qu’il est sans effet : il a peut-être été peu étudié.</p>'}
+  ${etude?`<h3>À quel point c’est prouvé</h3><p>Les liens observés viennent d’études sur environ 100 000 Français. Ils demandent à être confirmés et ne prouvent pas que l’additif est la cause.${pct?' Les pourcentages comparent les plus gros consommateurs aux plus petits. Par exemple, +15 % voudrait dire passer de 100 à 115 cas pour 1 000 personnes.':''}</p>`:''}
+  <h3>En pratique</h3>${prat.map(x=>`<p>${x}</p>`).join('')}<p>L’étiquette ne dit pas la quantité, donc cette fiche ne juge pas ce produit. ${n>1?'En manger de temps en temps n’a pas le même effet que tous les jours. Si tu en manges souvent, compare avec un produit à la liste plus courte.':'Rien de particulier à faire.'}</p>`;
+}
+const ficheNova=()=>`<p class="etq"><i style="background:#e0900f"></i><b>Lien retrouvé dans beaucoup d’études</b></p><h3>Ce que ça veut dire</h3><p>Le produit est fabriqué avec des ingrédients ou des procédés qu’on n’utilise pas en cuisine : arômes, amidons modifiés, émulsifiants, sirop de glucose… NOVA classe les aliments de 1 (brut) à 4 (ultra-transformé).</p><h3>Ce qu’on en sait</h3><div class="note fad"><p>Sur 104 études de longue durée, 92 ont trouvé plus de maladies chroniques chez ceux qui en mangent beaucoup : obésité, diabète de type 2, maladies du cœur, dépression.</p>${lienSrc('nova')}</div><h3>À quel point c’est prouvé</h3><p>Beaucoup d’études vont dans le même sens, mais elles montrent surtout un lien. On ne sait pas encore bien ce qui joue le plus : sucre, sel, gras, additifs, ou le fait qu’on en mange plus.</p><h3>En pratique</h3><p>C’est la part dans tes habitudes qui compte, pas un produit isolé. Commence par remplacer celui que tu manges le plus souvent.</p>`;
 /* Points forts et points à surveiller d'un produit de marque, pour 100 g.
    Seuils : niveaux « faible / élevé » d'Open Food Facts (Food Standards Agency) ; fibres et protéines : allégations du règlement européen 1924/2006. */
 function analyse(p){
@@ -385,13 +410,11 @@ function analyse(p){
   if(v[0]>0&&v[1]*4/v[0]>=.12)b.push(['Protéines',v[1]*4/v[0]>=.2?'Riche en protéines':'Source de protéines',nb(v[1],1)+' g',0]);
   for(const[i,n,k,lo,hi]of SE){if(v[i]==null)continue;const t=p.nl?.[k]||(v[i]<=lo?'low':v[i]>hi?'high':'moderate'),x=nb(v[i],i===7?2:1)+' g';
     t==='low'?b.push([n,'Faible quantité',x,0]):m.push([n,t==='high'?'Quantité élevée':'Quantité modérée',x,t==='high'?2:1])}
-  if(p.nova==4)m.push(['Transformation','Ultra-transformé, groupe NOVA 4','',2]);else if(p.nova)b.push(['Transformation',['','Peu ou pas transformé','Ingrédient de cuisine','Transformé'][p.nova]+`, groupe NOVA ${p.nova}`,'',p.nova==3?1:0]);
-  if(p.ad?.length){const l=p.ad.map(a=>[a,ADDITIFS[a.replace(/[ivx]+$/,'')]||ADDITIFS[a]||['']]),pire=Math.max(...l.map(x=>x[1][1]??-1));
-    m.push([`${l.length} additif${l.length>1?'s':''}`,l.map(([a,d])=>`${a.replace(/[ivx]+$/,'').toUpperCase()}${d[0]?' '+d[0].toLowerCase():''}${d[1]===2?' (risque élevé de dépasser la dose journalière)':d[1]===1?' (risque modéré de dépasser la dose journalière)':''}`).join(', '),'',pire===2?2:pire===1?1:3])}
-  else if(p.nad===0)b.push(['Additifs','Aucun additif dans la liste','',0]);
+  if(p.nova==4)m.push(['Transformation','Ultra-transformé, groupe NOVA 4','',1,'nova']);else if(p.nova)b.push(['Transformation',['','Peu ou pas transformé','Ingrédient de cuisine','Transformé'][p.nova]+`, groupe NOVA ${p.nova}`,'',p.nova==3?1:0]);
+  if(!p.ad?.length&&p.nad===0)b.push(['Additifs','Aucun additif dans la liste','',0]);
   if(p.bio)b.push(['Bio','Certifié agriculture biologique','',0]);
-  const L=l=>l.sort((x,y)=>y[3]%3-x[3]%3).map(([n,t,x,c])=>`<div class="ana"><span><b>${n}</b><span class="pt">${esc(t)}</span></span><span class="num">${x}</span><i style="background:${['#4c9a4f','#e0900f','#d63a10','#9a929c'][c]}"></i></div>`).join('');
-  return(m.length?`<h3>À surveiller</h3><div class="liste">${L(m)}</div>`:'')+(b.length?`<h3 style="margin-top:14px">Points forts</h3><div class="liste">${L(b)}</div>`:'')+'<p class="pt" style="margin-top:10px">Pour 100 g. Données Open Food Facts, additifs évalués par l’EFSA.</p>';
+  const L=l=>l.sort((x,y)=>y[3]%3-x[3]%3).map(([n,t,x,c,go])=>`<${go?`button data-a="${go}"`:'div'} class="ana"><span><b>${n}</b><span class="pt">${esc(t)}</span></span><span class="num">${go?ic('d'):x}</span><i style="background:${['#4c9a4f','#e0900f','#d63a10','#9a929c'][c]}"></i></${go?'button':'div'}>`).join('');
+  return(m.length?`<h3>À surveiller</h3><div class="liste">${L(m)}</div>`:'')+blocAdditifs(p)+(b.length?`<h3 style="margin-top:14px">Points forts</h3><div class="liste">${L(b)}</div>`:'')+'<p class="pt" style="margin-top:10px">Pour 100 g. Données Open Food Facts. Touche un additif pour savoir ce qu’on en sait.</p>';
 }
 const fiche=p=>`<div class="fiche"><span class="vig ph" data-l="${esc((p.marque||p.n)[0].toUpperCase())}">${p.im?`<img src="${esc(p.im)}" alt="" data-img>`:''}</span><span><b>${esc(p.marque||'Marque non précisée')}</b>${NS[p.ns]?`<span class="ech" role="img" aria-label="Nutri-Score ${p.ns.toUpperCase()}">${Object.keys(NS).map(g=>`<i class="${g===p.ns?'on':''}" style="background:${NS[g]}">${g.toUpperCase()}</i>`).join('')}</span><span class="pt">Nutri-Score</span>`:'<span class="pt">Nutri-Score non disponible</span>'}</span></div>`;
 let ficheVue=null;
@@ -407,7 +430,7 @@ function ouvrirQuantite(a,opt={}){ // opt : g, bouton, fin(g), extra
   const boutons=a.pt?[[.5,'½ portion'],[1,'1 portion'],[1.5,'1½ portion'],[2,'2 portions']].map(([n,l])=>[n*a.pt,l]):[...(a.u?[[a.q,'1 '+a.u],[a.q*2,'2 × '+a.u]]:[]),...[50,100,150,200].map(x=>[x,x+' g'])];
   ouvrir(a.n,`${a.pr?`<div id="fi">${fiche(a.pr)}</div>`:a.d?`<p class="pt">${esc(a.d)}</p>`:''}<label>${u?'Nombre de portions':'Quantité en grammes (ou ml)'}<input id="g" inputmode="decimal" autocomplete="off" value="${nb(u?g/a.pt:g,2).replace(/\s/g,'')}" style="font:700 28px Gabarito,sans-serif"></label>
   <div class="puces">${boutons.map(b=>`<button data-g="${b[0]}">${esc(b[1])}</button>`).join('')}</div><div id="ap" class="note"></div>${conseil?`<p class="pt">${conseil}</p>`:''}${a.rec&&enAjout()?`<button class="txt" data-a="recette" data-id="${esc(a.rec.id)}">Voir les ingrédients et les étapes</button>`:''}${opt.extra||''}<button class="btn plein" id="ok">${opt.bouton||'Ajouter'}</button>${suite&&choix?.repas?`<button class="btn sec plein scs" id="oks">${ic('scan')}Ajouter et scanner le suivant</button>`:''}${a.pr?`<div id="an2">${a.pr.code?analyse(a.pr):''}</div>`:''}`,
-  {suite,fav:alim(a.id)||a.pr?a:null,pret(){if(a.pr?.code&&!a.pr.maj)completer(a.pr);const i=$('#g'),maj=()=>{const x=lire(i.value);g=x==null?0:u?x*a.pt:x;$('#ap').innerHTML=`<div class="li entre"><b class="gros num" style="font-size:32px">${nb(a.v[0]*g/100)} kcal</b></div><div class="mac" style="margin-top:8px">${macros.map(m=>`<div><b class="num">${nb(a.v[m[2]]*g/100,1)} g</b><span class="pt"><i class="pas" style="background:${m[3]};border-color:transparent"></i>${m[1]}</span></div>`).join('')}</div>`};
+  {suite,fav:alim(a.id)||a.pr?a:null,pret(){if(a.pr?.code&&!a.pr.maj)completer(a.pr);if(a.pr&&$('#an2')){$('#fi').innerHTML=fiche(a.pr);$('#an2').innerHTML=analyse(a.pr)}const i=$('#g');if(g)i.value=nb(u?g/a.pt:g,2).replace(/\s/g,'');const maj=()=>{const x=lire(i.value);g=x==null?0:u?x*a.pt:x;$('#ap').innerHTML=`<div class="li entre"><b class="gros num" style="font-size:32px">${nb(a.v[0]*g/100)} kcal</b></div><div class="mac" style="margin-top:8px">${macros.map(m=>`<div><b class="num">${nb(a.v[m[2]]*g/100,1)} g</b><span class="pt"><i class="pas" style="background:${m[3]};border-color:transparent"></i>${m[1]}</span></div>`).join('')}</div>`};
     i.oninput=maj;i.onfocus=()=>i.select();maj();
     $$('.puces button',$('#sheet')).forEach(b=>b.onclick=()=>{i.value=nb(u?b.dataset.g/a.pt:+b.dataset.g,2).replace(/\s/g,'');maj()});
     const valide=()=>{if(!(g>0)||g>5000)return toast('Indique une quantité valable');if(a.id.startsWith('o:')){let p=S.produits.find(x=>x.code===a.pr.code);if(!p){p={...a.pr,id:uid()};S.produits.push(p)}garder();a={...prodVersAlim(p),v:a.v}}pile.pop();(opt.fin||choix.cb)(a,g);return true};
@@ -698,7 +721,7 @@ function vProfil(){
   ${S.reperes?`<label>Mon objectif<select id="but" data-p="but">${opt(p.but,[['','Garder mon poids'],['perdre','Perdre du poids doucement'],['vite','Perdre du poids plus vite']])}</select></label><div class="note" style="margin-top:12px">${R.manque?`Il manque : ${R.manque.join(', ')}.`:R.refus?R.refus:`<b class="num">${nb(R.k)} kcal par jour${R.main?' (réglé à la main)':''}</b><br><span class="num">${nb(R.g)} g glucides, ${nb(R.p)} g protéines, ${nb(R.l)} g lipides</span><p class="pt" style="margin-top:6px">${R.avis?R.avis+'<br>':''}Dépense estimée : ${nb(Math.round(R.dep/10)*10)} kcal.${R.rythme?` Rythme prévu : environ ${nb(R.rythme,1)} kg par mois.`:''} C'est une estimation, à ajuster selon ta faim et ta courbe.</p><button class="txt" data-a="expliquer">Comment c'est calculé</button><br><button class="txt" data-a="manuel">Ajuster moi-même</button>`}</div><p class="pt" style="margin-top:10px">Grossesse, maladie, traitement ou trouble alimentaire, présent ou passé : laisse les repères désactivés et vois un professionnel de santé.</p>`:'<p class="pt">Désactivé : tu vois seulement ce que tu manges, sans objectif.</p>'}</section>
   <section class="bloc"><h2>Mes produits</h2>${listeProduits('fiche',1)}<button class="txt" data-a="recfav" style="margin-top:8px">Voir mes recettes favorites</button></section>
   <section class="bloc"><h2>Sauvegarde</h2><p class="pt" style="margin-block:6px 12px">Vider les données du navigateur efface tout. Enregistre un fichier de temps en temps.</p><div class="gr"><button class="btn" data-a="exporter">Enregistrer</button><label class="btn sec" style="display:grid;place-items:center;cursor:pointer">Restaurer<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div><button class="txt" data-a="effacer" style="margin-top:8px">Tout effacer</button></section>
-  <p class="pt" style="padding-block:18px">Aliments : table Ciqual 2025, Anses. Halloumi : table CoFID 2021, Public Health England. Produits de marque : Open Food Facts, licence ODbL. Calories de repos : formule de Mifflin-St Jeor.</p></div>`;
+  <p class="pt" style="padding-block:18px">Aliments : table Ciqual 2025, Anses. Halloumi : table CoFID 2021, Public Health England. Produits de marque : Open Food Facts, licence ODbL. Additifs : EFSA, Anses, OMS, Inserm et INRAE, liens dans chaque fiche. Calories de repos : formule de Mifflin-St Jeor.</p></div>`;
 }
 
 /* ---------- actions ---------- */
@@ -737,6 +760,9 @@ const A={
   fiche(d){if(d.id.startsWith('r:'))return ouvrirRecette(d.id.slice(2));viaScan=false;choix=null;const a=alim(d.id);if(!a)return;
     ouvrirQuantite(a,{bouton:'Ajouter à un repas',fin:versRepas,extra:d.id.startsWith('p:')?`<button class="txt" data-a="modifprod" data-id="${esc(d.id.slice(2))}">Modifier ou supprimer la fiche</button>`:''})},
   recfav(){ong='fav';location.hash='recettes'},
+  additif(d){ouvrir(nomAd(d.c),ficheAdditif(d.c),{haut:1})},
+  additifs(d){ouvrir('Additifs sans alerte',`<div class="liste">${d.l.split(' ').map(ligneAd).join('')}</div>`,{haut:1})},
+  nova(){ouvrir('Ultra-transformé',ficheNova(),{haut:1})},
   modifprod(d){pile.pop();formProduit(S.produits.find(p=>p.id===d.id))},
   expliquer(){const R=reperes(),P=partsRepas();ouvrir('D’où viennent ces repères',`<h3>La journée : une bonne estimation</h3><p>Ta dépense au repos vient de la formule de Mifflin-St Jeor. Dans les études, elle tombe à moins de 10 % de la mesure réelle pour environ 8 adultes sur 10. Elle est ensuite multipliée par ton activité, ce qui ajoute de l'incertitude.</p>${R?.k?`<p class="note num">Repos : ${nb(Math.round(R.repos/10)*10)} kcal<br>Avec ton activité : ${nb(Math.round(R.dep/10)*10)} kcal<br>Ton repère${R.main?', réglé à la main':''} : ${nb(R.k)} kcal</p>`:''}<p>Ta courbe de poids a toujours raison contre la formule. Si elle ne bouge pas comme prévu après 3 ou 4 semaines, ajuste de 100 à 200 kcal.</p><h3>Glucides, protéines, lipides</h3><p>Ils restent dans les fourchettes de l'Anses pour les adultes : 40 à 55 % de glucides, 10 à 20 % de protéines, 35 à 40 % de lipides.</p><h3>Chaque repas : un simple partage</h3><p>Aucune règle ne fixe les calories d'un déjeuner ou d'un dîner. L'appli prend ce qui reste de ta journée et le partage entre les repas pas encore notés. Si tu manges plus à midi, le repère du soir baisse, sans jamais te priver ni te faire rattraper un repas sauté.</p><p>${P.perso?'Le partage tient compte de tes habitudes des 4 dernières semaines.':'Après 5 jours assez remplis, le partage tiendra compte de tes habitudes.'}</p><p class="note num">${REPAS.map(([,n],i)=>`${n} : ${nb(P.p[i]*100)} %`).join('<br>')}</p><h3>Perdre du poids</h3><p>Doucement : 15 % de calories en moins. Plus vite : jusqu'à 25 %, avec 500 kcal de moins au maximum, soit environ 2 kg par mois. La Haute Autorité de santé vise 1 à 2 kg par mois. L'appli ne descend jamais sous ta dépense de repos ni sous 1 200 kcal.</p><p class="pt">Ces repères ne remplacent pas un médecin ou un diététicien. Au-delà de 2 kg par mois, il faut un suivi.</p>`,{haut:1})},
   stocksup:d=>{S.stock.splice(d.i,1);garder();rendre()},
