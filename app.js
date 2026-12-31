@@ -142,7 +142,7 @@ function assiette(parts,{avance,titre='',cl='ass'}={}){
   const c=2*Math.PI*44;
   return`<svg class="${cl}" viewBox="0 0 100 100" role="img" aria-label="${esc(titre)}"><circle cx="50" cy="52" r="47" fill="#2a153030"/><circle cx="50" cy="50" r="47" fill="#fffaf0"/><circle cx="50" cy="50" r="33" fill="#f3e9da"/><circle cx="50" cy="50" r="31.500" fill="#fffdf8"/>${w}${s?'<circle cx="50" cy="50" r="29" fill="none" stroke="#fffdf8" stroke-width="1"/>':''}${avance!=null?`<circle cx="50" cy="50" r="44" fill="none" stroke="#2a1530" stroke-width="3.500" stroke-linecap="round" stroke-dasharray="${(c*Math.min(1,avance)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>`:''}</svg>`;
 }
-const TEINTES={halloumi:'#f1e2b8',tomate:'#d8432e',lentille:'#c98235',riz:'#f1dfb4',brocoli:'#56803a',saumon:'#f08a6c',coco:'#f7efe2',oignon:'#c79bb8',ail:'#eadfc8',citron:'#f6cf3b',feta:'#efe8dc',concombre:'#9cc27a',poivron:'#c9341f',mais:'#f5bd2e',pate:'#ecc77a',thon:'#cf9a86',oeuf:'#f7b92f',champignon:'#b79a80',epinard:'#3f6b34',emmental:'#f3cf6e',avoine:'#d9bd8d',lait:'#f7f3ea',banane:'#f3db76',myrtille:'#4c4a86',amande:'#a86f43',pain:'#b97b3f',avocat:'#a5bf5a',tofu:'#efe2c6',carotte:'#ee8431',cabillaud:'#f2ddd0',poireau:'#8db05e',butternut:'#eda040',quinoa:'#dcc08a',sardine:'#8d9aa8',crevette:'#f4977c',courgette:'#77a04b',aubergine:'#57316b',salade:'#86b052',sarrasin:'#8a6a52',houmous:'#dfbf87',framboise:'#cf3057',noix:'#9a6a40',fraise:'#dd3340',chia:'#5b5560',soja:'#eadfca',poulet:'#e6b483',beurre:'#f5d568',betterave:'#8f1f4d',maquereau:'#76889c',persil:'#4d8a3c'};
+const TEINTES={halloumi:'#f1e2b8',tomate:'#d8432e',lentille:'#c98235',riz:'#f1dfb4',brocoli:'#56803a',saumon:'#f08a6c',coco:'#f7efe2',oignon:'#c79bb8',ail:'#eadfc8',citron:'#f6cf3b',feta:'#efe8dc',concombre:'#9cc27a',poivron:'#c9341f',mais:'#f5bd2e',pate:'#ecc77a',thon:'#cf9a86',oeuf:'#f7b92f',champignon:'#b79a80',epinard:'#3f6b34',emmental:'#f3cf6e',avoine:'#d9bd8d',lait:'#f7f3ea',banane:'#f3db76',myrtille:'#4c4a86',amande:'#a86f43',pain:'#b97b3f',avocat:'#a5bf5a',tofu:'#efe2c6',carotte:'#ee8431',cabillaud:'#f2ddd0',poireau:'#8db05e',butternut:'#eda040',quinoa:'#dcc08a',sardine:'#8d9aa8',crevette:'#f4977c',courgette:'#77a04b',aubergine:'#57316b',salade:'#86b052',sarrasin:'#8a6a52',houmous:'#dfbf87',framboise:'#cf3057',noix:'#9a6a40',fraise:'#dd3340',chia:'#5b5560',soja:'#eadfca',poulet:'#e6b483',beurre:'#f5d568',betterave:'#8f1f4d',maquereau:'#76889c',persil:'#4d8a3c',yaourt:'#f7f3ea',skyr:'#f7f3ea',jambon:'#eea9a4',chocolat:'#6b4028',cacao:'#6b4028',cola:'#4a2a1e',orange:'#f39a2d',jus:'#f5b13d',pizza:'#dd7a3a',chips:'#eec35a',frite:'#eec35a',biscuit:'#cf9d5c',cookie:'#b77f45',cereale:'#d9b06a',brioche:'#dba25a',compote:'#dfc06a',miel:'#e3a52b',confiture:'#b5304a',cafe:'#5a3a28',nugget:'#d99a4c',steak:'#8c4a36',boeuf:'#8c4a36',saucisse:'#c26a4c',saucisson:'#a8453c',porc:'#e2a08e',dinde:'#ecc3a0',mozzarella:'#f7f3ea',camembert:'#f2e6c4',comte:'#efcf7c',ketchup:'#c9341f',pesto:'#5f8a3a'};
 const teinte=k=>TEINTES[cle(k)[0]]||(/terre/.test(k)?'#e9c465':/patate/.test(k)?'#e5803a':/chiche/.test(k)?'#dbb067':/haricot/.test(k)?'#8e3b2f':/chou/.test(k)?'#efe6cf':/fromage/.test(k)?'#f6efe2':/graine/.test(k)?'#6f8a4a':'#cdb48f');
 const plat=r=>assiette(r.i.filter(i=>!i[4]||r.mien).map(i=>({v:i[1],c:teinte(r.mien?i[2]:i[3])})),{titre:'Ingrédients de '+r.n,cl:''});
 
@@ -296,9 +296,53 @@ let choix=null; // {titre, cb(aliment,g), sansRecettes}
 const NS={a:'#038141',b:'#5f8f1c',c:'#e0ac00',d:'#e07600',e:'#d63a10'};
 const grade=p=>NS[p?.ns]?`<span class="ns"><i style="background:${NS[p.ns]}">${p.ns.toUpperCase()}</i>Nutri-Score</span>`:'';
 const TCAT={f:'#7aa953',s:'#c98235',p:'#7f9bb0',v:'#c4604c',c:'#b8483f',n:'#a5713f'};
-const vignette=a=>a.pr?`<span class="vig ph" data-l="${esc((a.pr.marque||a.n)[0].toUpperCase())}">${a.pr.im?`<img src="${esc(a.pr.im)}" alt="" loading="lazy" data-img>`:''}</span>`:`<span class="vig">${a.rec?image(a.rec):assiette([{v:1,c:TEINTES[a.t[0]]||TCAT[Object.keys(a.m)[0]]||teinte(a.n)}],{cl:''})}</span>`;
+const teinteProd=a=>TEINTES[a.t.find(x=>TEINTES[x])]||teinte(a.n);
+/* Photo d'un produit de marque, posée sur une assiette de couleur qui reste visible tant que la photo manque */
+const photo=a=>`<span class="vig ph">${assiette([{v:1,c:teinteProd(a)}],{cl:''})}${a.pr.im?`<img alt="" data-im="${esc(a.pr.im)}">`:''}</span>`;
+const vignette=a=>a.pr?photo(a):`<span class="vig">${a.rec?image(a.rec):assiette([{v:1,c:TEINTES[a.t[0]]||TCAT[Object.keys(a.m)[0]]||teinte(a.n)}],{cl:''})}</span>`;
 const ligneAlim=(a,act='choisir')=>{const k=a.pt?a.v[0]*a.pt/100:a.v[0];return`<button class="prod" data-a="${act}" data-id="${esc(a.id)}">${vignette(a)}<span><b class="nomp">${esc(a.n)}</b>${a.d?`<span class="pt">${esc(a.d)}</span>`:''}${grade(a.pr)}</span><span class="num kc">${k==null?'':`<b>${nb(k)}</b><span class="pt">kcal<br>${a.pt?'la portion':'pour 100 g'}</span>`}</span></button>`};
-document.addEventListener('error',e=>{if(e.target.matches?.('[data-img]'))e.target.remove()},true); // photo absente : on garde l'emplacement vide
+/* Chargement des photos, une par une et seulement celles à l'écran. Le serveur de photos d'Open Food Facts tombe souvent en panne
+   (il annonce la photo puis coupe) : on passe alors par la copie officielle chez Amazon, rangée par numéro de photo.
+   Ce numéro est gardé au bout de l'adresse (…200.jpg#7) ; sinon on le demande à la fiche du produit, 10 fois par minute au plus.
+   Les photos reçues restent dans le téléphone (cache « photos », 300 au plus). */
+const PH={pret:new Map,file:[],essais:new Map,rate:0,pause:0,actif:false,ko:0,panne:0,api:[]};
+const COPIE='https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/';
+const montrer=(i,src)=>{i.onload=()=>i.parentNode?.classList.add('on');i.src=src};
+const poser=(u,src)=>$$('img[data-im]').forEach(i=>{if(i.dataset.im===u&&!i.src)montrer(i,src)});
+const dormir=ms=>new Promise(r=>setTimeout(r,ms));
+async function prendrePhoto(u,ms){const c=new AbortController,t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw r.status;return await r.blob()}finally{clearTimeout(t)}}
+async function numeroPhoto(u,dossier,face){
+  const n=u.split('#')[1];if(n)return n;
+  PH.api=PH.api.filter(t=>t>Date.now()-60000);if(PH.api.length>=10)throw 'attente';PH.api.push(Date.now());
+  const im=(await appel(`${OFF}/api/v2/product/${dossier.replace(/\//g,'')}.json?fields=images`,6000)).product?.images,x=(im?.[face]||im?.front)?.imgid;
+  if(!x)throw 404;return x;
+}
+async function recevoirPhoto(u){
+  let b;
+  if(Date.now()>PH.panne)try{b=await prendrePhoto(u.split('#')[0],5000);PH.ko=0}catch(e){if(!(e>=400&&e<500)&&++PH.ko>1)PH.panne=Date.now()+600000}
+  if(!b){const m=u.match(/products\/([\d/]+)\/(front_\w+)\./);if(!m)throw 404;b=await prendrePhoto(`${COPIE}${m[1]}/${await numeroPhoto(u,m[1],m[2])}.400.jpg`,8000)}
+  try{const c=await caches.open('photos');await c.put(u,new Response(b));const k=await c.keys();for(const x of k.slice(0,Math.max(0,k.length-300)))await c.delete(x)}catch{}
+  return URL.createObjectURL(b);
+}
+async function viderFile(){
+  if(PH.actif)return;PH.actif=true;
+  while(PH.file.length){
+    const u=PH.file.shift();
+    if(PH.pret.has(u)||!$$('img[data-im]').some(i=>i.dataset.im===u))continue; // déjà là, ou plus à l'écran
+    try{const r=await(await caches.open('photos')).match(u);if(r){PH.pret.set(u,URL.createObjectURL(await r.blob()));poser(u,PH.pret.get(u));continue}}catch{}
+    if(APERCU)continue;
+    const att=PH.pause-Date.now();if(att>0)await dormir(att);
+    try{const x=await recevoirPhoto(u);PH.rate=0;PH.pret.set(u,x);poser(u,x);await dormir(80)}
+    catch(e){if(e==='attente'){PH.file.push(u);if(PH.file.every(x=>!x.includes('#')))await dormir(3000);continue} // trop de numéros demandés : les autres photos passent devant
+      if(e>=400&&e<500&&e!==429){PH.essais.set(u,4);continue} // photo introuvable : on n’insiste pas
+      const n=(PH.essais.get(u)||0)+1;PH.essais.set(u,n);PH.pause=Date.now()+Math.min(8000,1000*2**PH.rate++);if(n<4)PH.file.push(u)}
+  }
+  PH.actif=false;
+}
+const demander=(...l)=>{l=l.filter(u=>(PH.essais.get(u)||0)<4);PH.file=[...l,...PH.file.filter(u=>!l.includes(u))];viderFile()}; // ce qui vient d’apparaître passe devant
+const VUE='IntersectionObserver'in window?new IntersectionObserver(l=>demander(...l.filter(e=>e.isIntersecting).map(e=>{VUE.unobserve(e.target);return $('img[data-im]',e.target)?.dataset.im}).filter(Boolean)),{rootMargin:'120px'}):null;
+new MutationObserver(()=>$$('img[data-im]:not([data-vu])').forEach(i=>{i.dataset.vu=1;const u=i.dataset.im;if(PH.pret.has(u))montrer(i,PH.pret.get(u));else VUE?VUE.observe(i.parentNode):demander(u)})).observe(document.body,{childList:true,subtree:true});
+addEventListener('online',()=>{PH.essais.clear();PH.rate=PH.pause=PH.ko=PH.panne=0;$$('img[data-im]:not([src])').forEach(i=>delete i.dataset.vu);rendre()});
 
 /* Recherche : les aliments locaux à chaque lettre, les marques après une courte pause ou avec la loupe. */
 const RAP=new Map();let rapKO=0;
@@ -426,7 +470,7 @@ function analyse(p){
   const L=l=>l.sort((x,y)=>y[3]%3-x[3]%3).map(([n,t,x,c,go])=>`<${go?`button data-a="${go}"`:'div'} class="ana"><span><b>${n}</b><span class="pt">${esc(t)}</span></span><span class="num">${go?ic('d'):x}</span><i style="background:${['#4c9a4f','#e0900f','#d63a10','#9a929c'][c]}"></i></${go?'button':'div'}>`).join('');
   return(m.length?`<h3>À surveiller</h3><div class="liste">${L(m)}</div>`:'')+blocAdditifs(p)+(b.length?`<h3 style="margin-top:14px">Points forts</h3><div class="liste">${L(b)}</div>`:'')+'<p class="pt" style="margin-top:10px">Pour 100 g. Données Open Food Facts. Touche un additif pour savoir ce qu’on en sait.</p>';
 }
-const fiche=p=>`<div class="fiche"><span class="vig ph" data-l="${esc((p.marque||p.n)[0].toUpperCase())}">${p.im?`<img src="${esc(p.im)}" alt="" data-img>`:''}</span><span><b>${esc(p.marque||'Marque non précisée')}</b>${NS[p.ns]?`<span class="ech" role="img" aria-label="Nutri-Score ${p.ns.toUpperCase()}">${Object.keys(NS).map(g=>`<i class="${g===p.ns?'on':''}" style="background:${NS[g]}">${g.toUpperCase()}</i>`).join('')}</span><span class="pt">Nutri-Score</span>`:'<span class="pt">Nutri-Score non disponible</span>'}</span></div>`;
+const fiche=p=>`<div class="fiche">${photo(prodVersAlim(p))}<span><b>${esc(p.marque||'Marque non précisée')}</b>${NS[p.ns]?`<span class="ech" role="img" aria-label="Nutri-Score ${p.ns.toUpperCase()}">${Object.keys(NS).map(g=>`<i class="${g===p.ns?'on':''}" style="background:${NS[g]}">${g.toUpperCase()}</i>`).join('')}</span><span class="pt">Nutri-Score</span>`:'<span class="pt">Nutri-Score non disponible</span>'}</span></div>`;
 let ficheVue=null;
 function ouvrirQuantite(a,opt={}){ // opt : g, bouton, fin(g), extra
   const suite=viaScan&&!opt.fin;
@@ -502,6 +546,7 @@ function depuisOFF(p){
   let im=p.image_front_small_url||p.image_small_url||'';const f0=p.selected_images?.front;
   if(!im&&Array.isArray(f0)&&f0.length&&/^\d+$/.test(code)){const x=f0.find(y=>y.lc==='fr')||f0[0],c=code.padStart(13,'0');if(x.rev&&x.lc)im=`https://images.openfoodfacts.org/images/products/${c.slice(0,3)}/${c.slice(3,6)}/${c.slice(6,9)}/${c.slice(9)}/front_${x.lc}.${x.rev}.200.jpg`}
   if(!/^https:\/\/[a-z.]*openfoodfacts\.org\//.test(im))im='';
+  if(im&&Array.isArray(f0)){const v=im.match(/\.(\d+)\.\d+\.jpg$/)?.[1],x=f0.find(y=>String(y.rev)===v)?.imgid;if(x)im+='#'+x} // numéro de la photo, pour la copie de secours
   return{code,im,ns:/^[a-e]$/.test(p.nutriscore_grade)?p.nutriscore_grade:'',nova:+p.nova_group||0,nad:p.additives_n??null,nl:p.nutrient_levels||null,
    ...(p.additives_tags?{ad:p.additives_tags.map(a=>String(a).replace(/^\w+:/,'')).filter((a,i,t)=>!t.some(b=>b!==a&&b.startsWith(a)&&/^[ivx]+$/.test(b.slice(a.length)))),bio:(p.labels_tags||[]).some(l=>/organic|bio$/.test(l)),maj:1}:{}),
    n:(texte(p.product_name_fr)||texte(p.product_name)||'Produit sans nom').trim(),marque:nomMarque(p.brands),q:lire(p.serving_quantity)||100,
@@ -732,7 +777,7 @@ function vProfil(){
   ${blocMes('produits')}
   ${blocMes('recettes')}
   <section class="bloc"><h2>Sauvegarde</h2><p class="pt" style="margin-block:6px 12px">Vider les données du navigateur efface tout. Enregistre un fichier de temps en temps.</p><div class="gr"><button class="btn" data-a="exporter">Enregistrer</button><label class="btn sec" style="display:grid;place-items:center;cursor:pointer">Restaurer<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div><button class="txt" data-a="effacer" style="margin-top:8px">Tout effacer</button></section>
-  <p class="pt" style="padding-block:18px">Aliments : table Ciqual 2025, Anses. Halloumi : table CoFID 2021, Public Health England. Produits de marque : Open Food Facts, licence ODbL. Additifs : EFSA, Anses, OMS, Inserm et INRAE, liens dans chaque fiche. Calories de repos : formule de Mifflin-St Jeor.</p></div>`;
+  <p class="pt" style="padding-block:18px">Aliments : table Ciqual 2025, Anses. Halloumi : table CoFID 2021, Public Health England. Produits de marque : Open Food Facts, licence ODbL, photos sous licence CC BY-SA. Additifs : EFSA, Anses, OMS, Inserm et INRAE, liens dans chaque fiche. Calories de repos : formule de Mifflin-St Jeor.</p></div>`;
 }
 
 /* ---------- actions ---------- */
