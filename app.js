@@ -57,7 +57,7 @@ function chercher(q,max=40,sansRecettes,sansMarques){
   const out=[],essai=a=>{
     let s=0;for(const x of w){const e=a.t.includes(x);if(e)s+=20;else if(a.t.some(y=>y.startsWith(x)))s+=8;else if(a.t2.some(y=>y.startsWith(x)))s+=1;else return}
     if(a.t[0]?.startsWith(w[0]))s+=30;if(a.t.length===w.length)s+=30;
-    if(a.mien)s+=60;else if(a.vu)s+=25;else if(a.rang>=0)s+=70-a.rang*.05;else s-=a.n.length/5;
+    if(a.mien)s+=60;else if(a.vu)s+=a.pr.g?-20:25+(a.pr.r||0)*.2;else if(a.rang>=0)s+=70-a.rang*.05;else s-=a.n.length/5;
     if(a.rec&&!a.mien)s-=20;out.push([s,a])};
   S.produits.forEach(p=>essai(prodVersAlim(p)));if(!sansMarques){const c=new Set(S.produits.map(p=>p.code));VUS.forEach(p=>c.has(p.code)||essai(prodVersAlim(p)))}if(!sansRecettes)toutesRecettes().forEach(r=>essai(recVersAlim(r)));BASE.forEach(essai);
   return out.sort((a,b)=>b[0]-a[0]).slice(0,max).map(x=>x[1]);
@@ -94,7 +94,7 @@ function reperes(){
 }
 
 /* ---------- affichage de base ---------- */
-const IC={bas:'<path d="M6 9l6 6 6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',g:'<path d="M15 5l-7 7 7 7"/>',d:'<path d="M9 5l7 7-7 7"/>',loupe:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>',scan:'<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M13.500 9v6M16 9v6"/>',photo:'<path d="M4 8h4l1.500-2h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3"/>',txt:'<path d="M4 6h16M4 11h16M4 16h9"/>',crayon:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',sup:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
+const IC={cal:'<rect x="4" y="6" width="16" height="14" rx="3"/><path d="M4 11h16M8 3v4M16 3v4"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',g:'<path d="M15 5l-7 7 7 7"/>',d:'<path d="M9 5l7 7-7 7"/>',loupe:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>',scan:'<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M13.500 9v6M16 9v6"/>',photo:'<path d="M4 8h4l1.500-2h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3"/>',txt:'<path d="M4 6h16M4 11h16M4 16h9"/>',crayon:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',sup:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const bi=(a,i,l,x='',c='')=>`<button class="ic ${c}" data-a="${a}" ${x} aria-label="${esc(l)}">${ic(i)}</button>`;
 let minuteur;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(minuteur);minuteur=setTimeout(()=>e.classList.remove('on'),2600);
@@ -131,21 +131,44 @@ let jour=jourStr();
 const nomJour=j=>j===jourStr()?"Aujourd'hui":j===decale(jourStr(),-1)?'Hier':versDate(j).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
 const qte=e=>e.pt?`${nb(e.g/e.pt,2)} portion${e.g/e.pt>=2?'s':''}`:nb(e.g,1)+' g';
 const macros=[['g','Glucides',2,'var(--g)',4],['p','Protéines',1,'var(--p)',4],['l','Lipides',3,'var(--l)',9]];
-const OUVERTS=new Set; // repas dépliés
+/* Dessins des repas : tasse, couverts, pomme, bol sous la lune */
+const DESSIN={
+petitdej:['#ffd45c','<path d="M18 13c-2-2 2-3.500 0-6M26 13c-2-2 2-3.500 0-6" fill="none" stroke="#2a1530" stroke-width="2.200" stroke-linecap="round" opacity=".55"/><path d="M33 20h3a5 5 0 0 1 0 10h-4" fill="none" stroke="#fff" stroke-width="3.500"/><path d="M10 17h24v11a9 9 0 0 1-9 9h-6a9 9 0 0 1-9-9z" fill="#fff"/><path d="M10 17h24v4H10z" fill="#7a4a2b"/><path d="M8 40h28" stroke="#d8432e" stroke-width="3" stroke-linecap="round"/>'],
+dejeuner:['#a9c98b','<circle cx="24" cy="24" r="12.500" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#eef3e6"/><path d="M19 26c0-5 5-7 9-7 1 5-2 9-6 9-2 0-3-1-3-2z" fill="#56803a"/><circle cx="27" cy="27.500" r="2.800" fill="#d8432e"/><path d="M5 11v7a2.500 2.500 0 0 0 5 0v-7M7.500 11v26" fill="none" stroke="#2a1530" stroke-width="2.200" stroke-linecap="round"/><path d="M41 37V11c-3 2-4 6-4 13h4" fill="#2a1530" stroke="#2a1530" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>'],
+gouter:['#ffc3a8','<path d="M24 17c-3-3-13-3-13 8 0 8 5 14 9 14 2 0 2.500-1 4-1s2 1 4 1c4 0 9-6 9-14 0-11-10-11-13-8z" fill="#d8432e"/><path d="M16 22c-1.500 1.500-1.700 4-1 6" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".7"/><path d="M24 17c0-4 1-6 3-8" fill="none" stroke="#7a4a2b" stroke-width="2.600" stroke-linecap="round"/><path d="M27 13c2-4 6-5 9-4-1 4-5 6-9 4z" fill="#56803a"/>'],
+diner:['#6b4a8f','<path d="M36 5a7 7 0 1 0 6 11 8 8 0 0 1-6-11z" fill="#ffd45c"/><circle cx="8" cy="11" r="1.300" fill="#fff3d6"/><circle cx="26" cy="6" r="1.300" fill="#fff3d6"/><path d="M17 19c-2-2 2-3 0-5.500M24 19c-2-2 2-3 0-5.500" fill="none" stroke="#fff3d6" stroke-width="2.200" stroke-linecap="round" opacity=".8"/><ellipse cx="22" cy="25" rx="15" ry="3.500" fill="#f0a028"/><path d="M7 25h30c0 8-5 13-10 14H17C12 38 7 33 7 25z" fill="#fff"/><path d="M7 25h30c0 1.500-.2 3-.5 4h-29C7.200 28 7 26.500 7 25z" fill="#f3e0c4"/>']};
+const icRepas=r=>`<svg class="icr" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="${DESSIN[r][0]}"/>${DESSIN[r][1]}</svg>`;
+const dateLongue=j=>versDate(j).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+/* Bandeau de 28 jours, fini aujourd'hui, ou autour d'un jour plus ancien choisi au calendrier */
+function semaines(){
+  const a=jourStr(),fin=jour>decale(a,-27)?a:decale(jour,13);
+  return`<div class="sem" role="group" aria-label="Choisir le jour">${Array.from({length:28},(_,i)=>decale(fin,i-27)).map(j=>{const d=versDate(j),x=duJour(j).length;
+    return`<button data-a="jour" data-j="${j}" ${j===jour?'aria-current="date"':''} aria-label="${dateLongue(j)}${x?', repas notés':''}"><span>${j===a?'auj.':d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')}</span><b class="num">${d.getDate()}</b><i${x?' class="on"':''}></i></button>`}).join('')}</div>`;
+}
 function vJournal(){
-  const t=total(duJour(jour)),R=reperes(),ok=R?.k,reste=ok?R.k-t[0]:0;
+  const t=total(duJour(jour)),R=reperes(),ok=R?.k,reste=ok?R.k-t[0]:0,a=jourStr();
   return`<header class="nappe"><div class="in">
-  <div class="li">${bi('jour','g','Jour précédent','data-n="-1"')}<h1 class="grow" style="text-align:center;font-size:22px">${esc(nomJour(jour))}</h1>${jour<jourStr()?bi('jour','d','Jour suivant','data-n="1"'):'<span class="ic"></span>'}</div>
+  <div class="li"><div class="grow"><h1>${esc(jour===a||jour===decale(a,-1)?nomJour(jour):dateLongue(jour).replace(/^./,c=>c.toUpperCase()))}</h1><p class="pt">${jour===a||jour===decale(a,-1)?dateLongue(jour):versDate(jour).getFullYear()}</p></div>${jour!==a?`<button class="retj" data-a="jour" data-j="${a}">Aujourd'hui</button>`:''}<span class="calb">${bi('calendrier','cal','Choisir une date dans le calendrier')}<input type="date" id="cal" value="${jour}" max="${a}" tabindex="-1" aria-hidden="true"></span></div>
+  ${semaines()}
   <div class="jour"><div><div class="gros num">${nb(t[0])}</div><b>kcal mangées</b>${ok?`<p class="pt">${reste>=0?`${nb(reste)} sous ton repère de ${nb(R.k)}`:`${nb(-reste)} au-dessus de ton repère de ${nb(R.k)}`}</p>`:t[0]?'':'<p class="pt">Assiette vide pour le moment.</p>'}</div>
   ${assiette(macros.map(m=>({v:t[m[2]]*m[4],c:m[3]})),{avance:ok?t[0]/R.k:null,titre:'Part des glucides, protéines et lipides dans les calories'})}</div>
   <div class="mac">${macros.map(m=>`<div><b class="num">${nb(t[m[2]])} g</b><span class="pt"><i style="background:${m[3]}"></i>${m[1]}</span>${ok?`<div class="jauge"><span style="width:${Math.min(100,t[m[2]]/R[m[0]]*100)}%;background:${m[3]}"></span></div><span class="pt num">sur ${nb(R[m[0]])} g</span>`:''}</div>`).join('')}</div>
   </div></header>
-  <div class="in rps">${REPAS.map(([r,n,f])=>{const es=S.jours[jour]?.[r]||[],t=total(es),x=es.length,o=x&&OUVERTS.has(r),hier=!x&&S.jours[decale(jour,-1)]?.[r]?.length;
-    const tete=`${assiette(macros.map(m=>({v:t[m[2]]*m[4],c:m[3]})),{cl:'mini',titre:x?'Glucides, protéines et lipides de ce repas':'Assiette vide'})}<span class="rpt"><b class="rpn">${n}${x?ic('bas'):''}</b><span class="num">${x?`<b>${nb(t[0])} kcal</b>`:'<span class="pt">Rien de noté</span>'}${ok?`<span class="pt"> · repère ${nb(R.k*f)}</span>`:''}</span>${x?`<span class="pt rpl">${esc(es.map(e=>e.n).join(', '))}</span>`:''}</span>`;
-    return`<section class="repas"><div class="rph"><h2>${x?`<button class="rpb" data-a="replier" data-r="${r}" aria-expanded="${!!o}" aria-controls="rp-${r}">${tete}</button>`:`<span class="rpb">${tete}</span>`}</h2>${bi('ajouter','plus','Ajouter au '+n.toLowerCase(),`data-r="${r}"`,'plus')}</div>
-    ${x?`<div class="rpc" id="rp-${r}"${o?'':' inert'}><div><p class="rpm pt num">${macros.map(m=>`<span><i style="background:${m[3]}"></i>${nb(t[m[2]])} g ${m[1].toLowerCase()}</span>`).join('')}</p>${es.map((e,i)=>`<button class="ent" data-a="entree" data-r="${r}" data-i="${i}"><span>${esc(e.n)}<br><span class="pt num">${qte(e)}</span></span><b class="num">${nb(e.v[0]*e.g/100)} kcal</b></button>`).join('')}</div></div>`:''}
-    ${hier?`<button class="txt" data-a="hier" data-r="${r}">Reprendre celui de la veille</button>`:''}</section>`}).join('')}
-  <p style="padding-block:18px"><button class="btn sec plein" data-a="details">Détail : fibres, sucres, vitamines, minéraux</button></p></div>`;
+  <div class="in rps">${REPAS.map(([r,n,f])=>{const es=S.jours[jour]?.[r]||[],k=total(es)[0];
+    return`<section class="repas"><h2><a class="rpb" href="#repas-${r}" data-a="repas" data-r="${r}">${icRepas(r)}<span class="rpt"><b class="rpn">${n}${ic('d')}</b><span class="num">${es.length?`<b>${nb(k)} kcal</b>`:'<span class="pt">Rien de noté</span>'}${ok?`<span class="pt"> · repère ${nb(R.k*f)}</span>`:''}</span>${es.length?`<span class="pt rpl">${esc(es.map(e=>e.n).join(', '))}</span>`:''}</span></a></h2>${bi('ajouter','plus','Ajouter au '+n.toLowerCase(),`data-r="${r}"`,'plus')}</section>`}).join('')}
+  <p style="padding-block:6px 18px"><button class="btn sec plein" data-a="details">Détail : fibres, sucres, vitamines, minéraux</button></p></div>`;
+}
+/* Page d'un repas */
+function vRepas(r){
+  const[,n,f]=REPAS.find(x=>x[0]===r),es=S.jours[jour]?.[r]||[],t=total(es),R=reperes(),ok=R?.k,k=macros.reduce((s,m)=>s+t[m[2]]*m[4],0),hier=!es.length&&S.jours[decale(jour,-1)]?.[r]?.length,bas=n.toLowerCase();
+  return`<header class="nappe"><div class="in"><button class="ret" data-a="accueil">${ic('g')}Journal</button>
+  <div class="li rpe">${icRepas(r)}<div class="grow"><h1>${n}</h1><p class="pt">${esc(nomJour(jour))}</p></div></div>
+  ${es.length?`<div class="li" style="align-items:baseline;gap:8px;margin-top:16px"><span class="gros num">${nb(t[0])}</span><b>kcal</b>${ok?`<span class="pt num">repère ${nb(R.k*f)}</span>`:''}</div>
+  <div class="bande" role="img" aria-label="Part des glucides, protéines et lipides dans les calories">${macros.map(m=>`<span style="flex:${k?t[m[2]]*m[4]/k:0};background:${m[3]}"></span>`).join('')}</div>
+  <div class="mac">${macros.map(m=>`<div><b class="num">${nb(t[m[2]])} g</b><span class="pt"><i style="background:${m[3]}"></i>${m[1]}</span></div>`).join('')}</div>`:''}</div></header>
+  <div class="in rpp">${es.length?`<h2>${es.length} aliment${es.length>1?'s':''}</h2><div class="liste">${es.map((e,i)=>`<button class="prod" data-a="entree" data-r="${r}" data-i="${i}">${vignette(alim(e.id)||{n:e.n,t:cle(e.n),m:e.m||{}})}<span><b class="nomp">${esc(e.n)}</b><span class="pt num">${qte(e)}</span></span><span class="num kc"><b>${nb(e.v[0]*e.g/100)}</b><span class="pt">kcal</span></span></button>`).join('')}</div>`:`<p class="vide">Rien de noté pour ce ${bas}.</p>`}
+  <button class="btn plein" data-a="ajouter" data-r="${r}">Ajouter un aliment</button><button class="btn sec plein scs" data-a="scannerRepas" data-r="${r}">${ic('scan')}Scanner un produit</button>
+  ${hier?`<button class="btn sec plein" data-a="hier" data-r="${r}">Reprendre celui de la veille</button>`:''}${es.length?`<button class="txt" data-a="details" data-r="${r}">Fibres, sucres, vitamines, minéraux</button>`:''}</div>`;
 }
 function lignesNut(t,n=1){return NUT.map((x,i)=>`<div class="nut"><span${/^dont/.test(x[0])?' style="padding-left:16px"':''}>${x[0]}</span><b class="num">${t.trou?.[i]&&t[i]?'≥ ':''}${t.trou?.[i]&&!t[i]?'–':nb(t[i]/n,x[2])+' '+x[1]}</b><span class="pt num" style="text-align:right">${x[3]?nb(t[i]/n/x[3]*100)+' %':''}</span>${x[3]?`<div class="jauge"><span style="width:${Math.min(100,t[i]/n/x[3]*100)}%"></span></div>`:''}</div>`).join('')}
 
@@ -172,17 +195,27 @@ function requeteMarque(q){
 }
 async function marques(q,force){
   const w=cle(q),k=(force?'+':'')+w.join(' ');if(RAP.has(k))return RAP.get(k);
-  const rapide=async()=>{if(rapKO>1)return null;try{
-    const d=await appel(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(requeteMarque(q))}&langs=fr,en&page_size=40&boost_phrase=true&fields=code,product_name,product_name_fr,brands,nutriments,serving_quantity,nutriscore_grade,nova_group,additives_n,countries,image_front_small_url,image_small_url,selected_images`,6000);
-    rapKO=0;return d.hits||[]}catch{rapKO++;return null}};
+  // Deux listes : les plus proches du texte, et les plus scannés parmi ceux vendus en France.
+  const lance=(x,plus='')=>appel(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(x)}&langs=fr,en&page_size=40${plus}&fields=code,product_name,product_name_fr,brands,nutriments,serving_quantity,nutriscore_grade,nova_group,additives_n,countries,unique_scans_n,image_front_small_url,image_small_url,selected_images`,6000).then(d=>d.hits||[],()=>null);
+  const rapide=async()=>{if(rapKO>1)return null;const x=requeteMarque(q),[a,b]=await Promise.all([lance(x,'&boost_phrase=true'),lance(`(${x}) countries:"en:france"`,'&sort_by=-unique_scans_n')]);
+    if(!a&&!b){rapKO++;return null}rapKO=0;return[...a||[],...b||[]]};
   // Loupe ou Entrée : on interroge aussi la recherche complète, qui lit tous les champs mais répond moins vite.
-  const complete=()=>appel(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=30&sort_by=unique_scans_n&fields=${CHAMPS},countries_tags`).then(d=>d.products||[],()=>null);
+  const complete=()=>appel(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=30&sort_by=unique_scans_n&fields=${CHAMPS},countries_tags,unique_scans_n`).then(d=>d.products||[],()=>null);
   const[x,y]=await Promise.all([rapide(),force?complete():null]);
   if(!x&&!y){if(force)throw Error('réseau');return null}
-  const vus=new Set,l=[...x||[],...y||[]].filter(p=>p.code&&!vus.has(String(p.code))&&vus.add(String(p.code))).map((p,i)=>{
-    const o=depuisOFF(p),t=cle(o.n+' '+o.marque);return{o,i,s:(w.every(m=>t.some(z=>z.startsWith(m)))?2:0)+([].concat(p.countries_tags||p.countries||[]).includes('en:france')?1:0)}})
-    .filter(z=>z.o.n!=='Produit sans nom').sort((a,b)=>b.s-a.s||a.i-b.i).map(z=>z.o).slice(0,24);
+  const vus=new Set,l=[...x||[],...y||[]].filter(p=>p.code&&!vus.has(String(p.code))&&vus.add(String(p.code))).map(p=>classer(p,w)).filter(o=>o.n!=='Produit sans nom').sort((a,b)=>a.g-b.g||b.r-a.r);
+  const pareil=new Set;for(const o of l){const c=cle(o.n+' '+o.marque).sort().join(' ')+Math.round(o.v[0]);if(pareil.has(c))o.g=1;pareil.add(c)}
+  l.sort((a,b)=>a.g-b.g||b.r-a.r);l.length=Math.min(l.length,36);
   if(!force||y)RAP.set(k,l);memoriser(l);return l;
+}
+/* Ordre des résultats. r : note, du texte le plus proche et du produit le plus courant au moins utile.
+   g : 0 pour un produit sûr (vendu en France, marque et valeurs connues, tous les mots trouvés), 1 pour les autres, affichés à part. */
+function classer(p,w){
+  const o=depuisOFF(p),n=cle(o.n),m=cle(o.marque),a=(t,x)=>t.some(y=>y.startsWith(x)),mn=w.filter(x=>a(n,x)),tous=w.every(x=>a(n,x)||a(m,x)),reste=w.filter(x=>!a(m,x));
+  const fr=[].concat(p.countries_tags||p.countries||[]).includes('en:france'),ok=complet(o.v),lointain=/^(6\d|74|75|77|78|79|88|89)\d{11}$/.test(o.code)||o.code.length<8||o.code.length>13; // codes d'Afrique, d'Asie, d'Amérique latine, ou codes invalides
+  const debut=reste.length?n.find(x=>!a(m.filter(z=>!w.includes(z)),x))?.startsWith(reste[0]):true;
+  o.r=Math.round((tous?40:0)+(debut?14:0)+16*mn.length/Math.max(1,n.length)+15*Math.log10(1+(+p.unique_scans_n||0))+(fr?10:0)+(/^3[0-7]/.test(o.code)?4:0)+(o.marque?8:0)+(ok?8:0)+(o.im?4:0)-(lointain?25:0));
+  o.g=fr&&o.marque&&ok&&tous&&!lointain?0:1;return o;
 }
 function ouvrirAjout(c){choix=c;let q='',tout=false,M=null; // M : {q, l, e}
   ouvrir(c.titre,()=>`<form data-f="cherche" class="rech"><input id="q" type="search" enterkeyhint="search" placeholder="Riz, yaourt, saumon, une marque…" aria-label="Chercher un aliment" autocomplete="off" value="${esc(q)}"><button aria-label="Chercher">${ic('loupe')}</button></form>
@@ -193,7 +226,8 @@ function ouvrirAjout(c){choix=c;let q='',tout=false,M=null; // M : {q, l, e}
       const m=M&&M.q===q.trim()?M:null,n=m?.l?.length||0,l=chercher(q,40,c.sansRecettes,n>0),vis=tout||!n?l:l.slice(0,4),deja=new Set(S.produits.map(p=>p.code));
       z.innerHTML=(l.length?`<h3>Dans l'appli</h3><div class="liste">${vis.map(a=>ligneAlim(a)).join('')}</div>${vis.length<l.length?`<button class="txt" id="plusr">Voir ${l.length-vis.length} autres</button>`:''}`:'')
        +`<h3 style="margin-top:${l.length?18:0}px">Produits de marque</h3>`
-       +(m?.e==='charge'?'<p class="pt" role="status">Recherche…</p>':'')+(m?.e==='charge'&&!n?'':m?.e==='ko'?`<p class="pt">${APERCU?"Indisponible dans l'aperçu Claude, actif dans l'appli en ligne.":'Open Food Facts ne répond pas. Vérifie ta connexion et touche la loupe.'}</p>`:n?`<div class="liste">${m.l.filter(p=>!deja.has(p.code)).map(p=>ligneAlim(prodVersAlim(p))).join('')||'<p class="pt">Déjà dans tes produits.</p>'}</div>`:m?.l&&m.force?'<p class="pt">Aucun produit trouvé. Essaie avec la marque, ou scanne le code-barres.</p>':'<p class="pt">Touche la loupe pour chercher partout.</p>');
+       +(m?.e==='charge'?'<p class="pt" role="status">Recherche…</p>':'')+(m?.e==='charge'&&!n?'':m?.e==='ko'?`<p class="pt">${APERCU?"Indisponible dans l'aperçu Claude, actif dans l'appli en ligne.":'Open Food Facts ne répond pas. Vérifie ta connexion et touche la loupe.'}</p>`:n?(()=>{const nv=m.l.filter(p=>!deja.has(p.code)),L=g=>nv.filter(p=>!p.g===!g).map(p=>ligneAlim(prodVersAlim(p))).join(''),a=L(0),b=L(1);
+        return(a?`<div class="liste">${a}</div>`:nv.length?'':'<p class="pt">Déjà dans tes produits.</p>')+(b?`${a?'<h3 style="margin-top:22px">Autres résultats</h3>':''}<p class="pt">Moins sûrs : marque ou valeurs manquantes, ou produit peu courant en France.</p><div class="liste">${b}</div>`:'')})():m?.l&&m.force?'<p class="pt">Aucun produit trouvé. Essaie avec la marque, ou scanne le code-barres.</p>':'<p class="pt">Touche la loupe pour chercher partout.</p>');
       if($('#plusr'))$('#plusr').onclick=()=>{tout=true;dessine()}};
     const lance=async force=>{const w=q.trim();if(!w||!z.isConnected)return;if(APERCU){M={q:w,e:'ko'};return dessine()}
       M={q:w,e:'charge',l:M?.q===w?M.l:null};dessine();let l,e;try{l=await marques(w,force)}catch{e='ko'}
@@ -291,9 +325,11 @@ function depuisOFF(p){
   if(!/^https:\/\/[a-z.]*openfoodfacts\.org\//.test(im))im='';
   return{code,im,ns:/^[a-e]$/.test(p.nutriscore_grade)?p.nutriscore_grade:'',nova:+p.nova_group||0,nad:p.additives_n??null,nl:p.nutrient_levels||null,
    ...(p.additives_tags?{ad:p.additives_tags.map(a=>String(a).replace(/^\w+:/,'')).filter((a,i,t)=>!t.some(b=>b!==a&&b.startsWith(a)&&/^[ivx]+$/.test(b.slice(a.length)))),bio:(p.labels_tags||[]).some(l=>/organic|bio$/.test(l)),maj:1}:{}),
-   n:(texte(p.product_name_fr)||texte(p.product_name)||'Produit sans nom').trim(),marque:[].concat(p.brands||[]).map(b=>String(b).replace(/^[a-z]{2}:/,'').replace(/^./,c=>c.toUpperCase())).join(', '),q:lire(p.serving_quantity)||100,
+   n:(texte(p.product_name_fr)||texte(p.product_name)||'Produit sans nom').trim(),marque:nomMarque(p.brands),q:lire(p.serving_quantity)||100,
    v:[kcal,v('proteins'),v('carbohydrates'),v('fat'),v('sugars'),v('fiber'),v('saturated-fat'),v('salt'),null,f('calcium',1e3),f('iron',1e3),f('iodine',1e6),f('magnesium',1e3),f('potassium',1e3),f('zinc',1e3),f('vitamin-a',1e6),f('vitamin-d',1e6),f('vitamin-e',1e3),f('vitamin-c',1e3),f('vitamin-b1',1e3),f('vitamin-b2',1e3),f('vitamin-pp',1e3),f('vitamin-b6',1e3),f('vitamin-b9',1e6),f('vitamin-b12',1e6)]};
 }
+// « xx:garden-gourmet » devient « Garden gourmet » ; sans doublon, deux noms au plus
+const nomMarque=b=>{const vu=new Set;return[].concat(b||[]).flatMap(x=>String(x).split(',')).map(x=>x.trim().replace(/^[a-z]{2}:/,'')).map(x=>/^[^A-Z ]+$/.test(x)?x.replace(/-/g,' '):x).filter(x=>{const k=cle(x).join(' ');return x&&!vu.has(k)&&vu.add(k)}).slice(0,2).map(x=>x[0].toUpperCase()+x.slice(1)).join(', ')};
 const complet=v=>[0,1,2,3].every(i=>v[i]!=null);
 async function appel(u,ms=12000){const c=new AbortController,t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(r.status===404)return{status:0};if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 async function trouverCode(code){
@@ -461,15 +497,18 @@ function vProfil(){
 /* ---------- actions ---------- */
 const A={
   retour,fermer,
-  jour:d=>{jour=decale(jour,+d.n);rendre()},
-  replier(d,b){const o=!OUVERTS.has(d.r);OUVERTS[o?'add':'delete'](d.r);b.setAttribute('aria-expanded',o);$('#rp-'+d.r).inert=!o},
+  jour:d=>{jour=d.j;rendre()},
+  repas(d){depuisAccueil=true;location.hash='repas-'+d.r},
+  accueil(){depuisAccueil?history.back():location.replace('#journal')},
+  scannerRepas(d){A.ajouter(d);A.scan({})},
+  calendrier(){const c=$('#cal');try{c.showPicker()}catch{c.focus();c.click()}},
   ajouter:d=>ouvrirAjout({titre:nomRepas(d.r),repas:d.r,cb(a,g){mettre(d.r,a,g);while(pile.length&&pile.at(-1).titre!==nomRepas(d.r))pile.pop();peindre();toast(`${a.n} ajouté`)}}),
   choisir:d=>{viaScan=false;if(d.id.startsWith('o:')){const c=d.id.slice(2),p=VUS.find(x=>x.code===c);return p?ouvrirQuantite(prodVersAlim(p)):trouverCode(c)}const a=alim(d.id),r=recents(40).find(x=>x.id===d.id);ouvrirQuantite(r?{...a,der:r.der}:a)},
   hier:d=>{const v=S.jours[decale(jour,-1)][d.r];(S.jours[jour]??={})[d.r]=structuredClone(v);garder();rendre();toast('Repas repris')},
   entree(d){const l=S.jours[jour][d.r],e=l[d.i];choix={repas:d.r};
     ouvrirQuantite({...e,d:'',u:'',q:e.g,pr:e.id.startsWith('p:')?S.produits.find(p=>'p:'+p.id===e.id&&p.code):null},{g:e.g,bouton:'Enregistrer',extra:`<label>Repas<select id="er">${opt(d.r,REPAS)}</select></label><button class="txt" data-a="enlever" data-r="${d.r}" data-i="${d.i}">Retirer du repas</button>`,fin(a,g){const r=$('#er').value;e.g=g;if(r!==d.r){l.splice(d.i,1);(S.jours[jour][r]??=[]).push(e)}garder();fermer()}})},
   enlever:d=>{S.jours[jour][d.r].splice(d.i,1);garder();fermer();toast('Retiré')},
-  details(){const t=total(duJour(jour));ouvrir(nomJour(jour),`<p class="pt">En pourcentage des références journalières de l'étiquetage européen (fibres : Anses). « ≥ » : au moins, car un produit ne donne pas cette valeur.</p><div class="liste">${lignesNut(t)}</div>`,{haut:1})},
+  details(d){const t=total(d.r?S.jours[jour]?.[d.r]||[]:duJour(jour));ouvrir(d.r?nomRepas(d.r):nomJour(jour),`<p class="pt">En pourcentage des références journalières de l'étiquetage européen (fibres : Anses). « ≥ » : au moins, car un produit ne donne pas cette valeur.</p><div class="liste">${lignesNut(t)}</div>`,{haut:1})},
   moyennes(){const js=semaine().filter(j=>duJour(j).length);ouvrir('Moyenne par jour',`<p class="pt">Sur ${js.length} jour${js.length>1?'s':''} noté${js.length>1?'s':''}.</p><div class="liste">${lignesNut(total(js.flatMap(duJour)),js.length)}</div>`,{haut:1})},
   rescan(){pile.pop();A.scan({},1)},
   scan(d,s){scanSuite=s===1;ouvrir('Scanner',`<div class="cadre"><video id="vid" playsinline muted></video></div><p id="sm">Démarrage de la caméra…</p><form data-f="code" class="li"><input id="cb" inputmode="numeric" placeholder="Ou tape les chiffres" aria-label="Chiffres du code-barres" autocomplete="off"><button class="btn">Chercher</button></form>`,{scan:1,pret:scanner})},
@@ -504,6 +543,7 @@ const F={
 document.addEventListener('submit',e=>{e.preventDefault();F[e.target.dataset.f]?.()});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.p){const v=d.num?lire(t.value):t.value.trim(),b={naissance:[1900,new Date().getFullYear()],taille:[100,250],cible:[25,350]}[d.p];if(b&&v!=null&&(v<b[0]||v>b[1])){toast('Valeur à vérifier');return}S.profil[d.p]=v||'';garder();if(!d.num||S.reperes)setTimeout(rendre)}
+  if(t.id==='cal'&&t.value){jour=t.value>jourStr()?jourStr():t.value;return rendre()}
   if(t.id==='pp'&&t.value&&peser(lire(t.value),jourStr()))setTimeout(rendre);
   if(d.c==='reperes'){S.reperes=t.checked;garder();rendre()}
   if(d.c==='course'){S.courses[d.i].ok=t.checked;garder();rendre()}
@@ -512,10 +552,11 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
 });
 
 /* ---------- démarrage ---------- */
-const V={journal:vJournal,recettes:vRecettes,suivi:vSuivi,profil:vProfil};let derniere='';
+const V={journal:vJournal,recettes:vRecettes,suivi:vSuivi,profil:vProfil};for(const[r]of REPAS)V['repas-'+r]=()=>vRepas(r);let derniere='',depuisAccueil=false;
 function rendre(){
   const v=V[location.hash.slice(1)]?location.hash.slice(1):'journal',y=scrollY,f=document.activeElement?.id;
-  $('#vue').innerHTML=V[v]();$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+v));
+  $('#vue').innerHTML=V[v]();$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+(v.startsWith('repas-')?'journal':v)));
+  const c=$('.sem [aria-current]');if(c)c.parentNode.scrollLeft=c.offsetLeft-(c.parentNode.clientWidth-c.offsetWidth)/2;
   if(v==='suivi'&&S.poids.length)dessinerCourbe();
   scrollTo(0,v===derniere?y:0);if(f&&v===derniere&&!$('#sheet').open)document.getElementById(f)?.focus({preventScroll:true});derniere=v;
 }
