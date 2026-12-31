@@ -764,6 +764,10 @@ function vSuivi(){
   <section class="bloc"><h2>Conseils</h2><p class="pt">${C.n?`D'après ${C.n} jour${C.n>1?'s':''} noté${C.n>1?'s':''}${C.n<4?'. Plus fiable à partir de 4 jours complets.':'.'}`:'Note quelques repas et des conseils basés sur les repères officiels français apparaîtront ici.'}</p><div class="liste">${C.l.map(([h,p])=>`<div class="conseil"><h3>${h}</h3><p>${p}</p></div>`).join('')||(C.n?'<p class="conseil">Rien à signaler sur les points suivis. Continue comme ça.</p>':'')}</div><p class="pt" style="padding-block:8px 18px">Repères généraux pour adultes en bonne santé. Ils ne remplacent pas l'avis d'un médecin ou d'un diététicien.</p></section></div>`;
 }
 
+/* Apparence : réglage de cet appareil, gardé à part des repas. Vide = suit le téléphone. index.html l'applique avant l'affichage. */
+const SOMBRE=matchMedia('(prefers-color-scheme:dark)'),theme=()=>document.documentElement.dataset.theme||'';
+const barre=()=>{$('meta[name=theme-color]').content=(theme()||(SOMBRE.matches?'dark':'light'))==='dark'?'#472050':'#ffd45c'};
+SOMBRE.addEventListener?.('change',barre);barre();
 /* ---------- profil ---------- */
 const opt=(v,l)=>l.map(([k,n])=>`<option value="${k}" ${String(v??'')===k?'selected':''}>${n}</option>`).join('');
 function vProfil(){
@@ -776,6 +780,7 @@ function vProfil(){
   ${S.reperes?`<label>Mon objectif<select id="but" data-p="but">${opt(p.but,[['','Garder mon poids'],['perdre','Perdre du poids doucement'],['vite','Perdre du poids plus vite']])}</select></label><div class="note" style="margin-top:12px">${R.manque?`Il manque : ${R.manque.join(', ')}.`:R.refus?R.refus:`<b class="num">${nb(R.k)} kcal par jour${R.main?' (réglé à la main)':''}</b><br><span class="num">${nb(R.g)} g glucides, ${nb(R.p)} g protéines, ${nb(R.l)} g lipides</span><p class="pt" style="margin-top:6px">${R.avis?R.avis+'<br>':''}Dépense estimée : ${nb(Math.round(R.dep/10)*10)} kcal.${R.rythme?` Rythme prévu : environ ${nb(R.rythme,1)} kg par mois.`:''} C'est une estimation, à ajuster selon ta faim et ta courbe.</p><button class="txt" data-a="expliquer">Comment c'est calculé</button><br><button class="txt" data-a="manuel">Ajuster moi-même</button>`}</div><p class="pt" style="margin-top:10px">Grossesse, maladie, traitement ou trouble alimentaire, présent ou passé : laisse les repères désactivés et vois un professionnel de santé.</p>`:'<p class="pt">Désactivé : tu vois seulement ce que tu manges, sans objectif.</p>'}</section>
   ${blocMes('produits')}
   ${blocMes('recettes')}
+  <section class="bloc"><h2 style="margin-bottom:12px">Apparence</h2><div class="seg trois" role="group" aria-label="Apparence">${[['','Auto'],['light','Clair'],['dark','Sombre']].map(([k,n])=>`<button data-a="theme" data-k="${k}" aria-pressed="${theme()===k}">${n}</button>`).join('')}</div><p class="pt" style="margin-top:8px">Auto suit le réglage de ton téléphone.</p></section>
   <section class="bloc"><h2>Sauvegarde</h2><p class="pt" style="margin-block:6px 12px">Vider les données du navigateur efface tout. Enregistre un fichier de temps en temps.</p><div class="gr"><button class="btn" data-a="exporter">Enregistrer</button><label class="btn sec" style="display:grid;place-items:center;cursor:pointer">Restaurer<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div><button class="txt" data-a="effacer" style="margin-top:8px">Tout effacer</button></section>
   <p class="pt" style="padding-block:18px">Aliments : table Ciqual 2025, Anses. Halloumi : table CoFID 2021, Public Health England. Produits de marque : Open Food Facts, licence ODbL, photos sous licence CC BY-SA. Additifs : EFSA, Anses, OMS, Inserm et INRAE, liens dans chaque fiche. Calories de repos : formule de Mifflin-St Jeor.</p></div>`;
 }
@@ -806,6 +811,7 @@ const A={
       if($('#va'))$('#va').onclick=()=>{const c=choix;let n=0;const bons=l.map((x,i)=>x.a&&[x.a,lire($(`[data-g="${i}"]`).value)]).filter(x=>x&&x[1]>0&&x[1]<=5000);if(!bons.length)return toast('Rien à ajouter');
         if(c.repas){bons.forEach(([a,g])=>mettre(c.repas,a,g));fermer();toast(`${bons.length} aliment${bons.length>1?'s':''} ajouté${bons.length>1?'s':''}`)}else{const[f,...r]=bons;r.length?toast('Un ingrédient à la fois ici'):(pile.pop(),c.cb(...f))}}}})},
   ong:d=>{ong=d.k;chR='';rendre()},ongm:d=>{ongM[d.q]=d.l;qM='';rendre()},
+  theme(d){const h=document.documentElement;if(d.k)h.dataset.theme=d.k;else delete h.dataset.theme;try{d.k?localStorage.setItem('mon-assiette-theme',d.k):localStorage.removeItem('mon-assiette-theme')}catch{}barre();rendre()},
   mes(d){depuisProfil=true;yProf=scrollY;qM='';location.hash='mes-'+d.q},
   profil(){depuisProfil?history.back():location.replace('#profil')},
   cat(d){depuisRecettes=true;yRec=scrollY;affine.clear();location.hash='cat-'+d.k},
