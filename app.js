@@ -75,7 +75,7 @@ function recents(max=14,sansRecettes){
 const idNet=id=>{if(!id.startsWith('o:'))return id;const p=S.produits.find(p=>p.code&&'o:'+p.code===id);return p?'p:'+p.id:id};
 const estFav=id=>S.favoris.includes(idNet(id));
 const favoris=sansRecettes=>S.favoris.map(alim).filter(a=>a&&!(sansRecettes&&a.pt));
-function voir(id){const x=idNet(id);if(S.histo[0]===x)return;S.histo=[x,...S.histo.filter(y=>idNet(y)!==x)].slice(0,80);garder()}
+function voir(id){const x=idNet(id);if(S.histo[0]===x)return;S.histo=[x,...S.histo.filter(y=>idNet(y)!==x)].slice(0,300);garder()}
 function historique(max=20,sansRecettes,tous){
   const der=new Map(recents(200).map(a=>[a.id,a])),vus=new Set,out=[];
   for(const x of[...S.histo,...der.keys(),...(tous?S.produits.map(p=>'p:'+p.id).reverse():[])]){
@@ -337,10 +337,20 @@ function classer(p,w){
   o.g=fr&&o.marque&&ok&&tous&&!lointain?0:1;return o;
 }
 let ongP='histo';
-function listeProduits(act,tous){ // produits seulement : les recettes ont leur propre liste
-  const f=favoris(1),l=ongP==='fav'?f:historique(tous?300:20,1,tous);
-  return`<div class="puces" role="group" aria-label="Produits">${[['histo','Historique'],['fav','Favoris']].map(([k,n])=>`<button data-a="ongp" data-l="${k}" aria-pressed="${ongP===k}">${n}${k==='fav'&&f.length?` (${f.length})`:''}</button>`).join('')}</div>${l.length?`<div class="liste">${l.map(a=>ligneAlim(a,act)).join('')}</div>`:`<p class="pt" style="padding-block:10px">${ongP==='fav'?'Touche le cœur en haut de la fiche d’un produit pour le garder ici.':'Les derniers produits ouverts ou mangés apparaîtront ici.'}</p>`}`;
+function listeProduits(act){ // produits seulement : les recettes ont leur propre liste
+  const f=favoris(1),l=ongP==='fav'?f:historique(20,1);
+  return`<div class="puces" role="group" aria-label="Produits">${[['histo','Historique'],['fav','Favoris']].map(([k,n])=>`<button type="button" data-l="${k}" aria-pressed="${ongP===k}">${n}${k==='fav'&&f.length?` (${f.length})`:''}</button>`).join('')}</div>${l.length?`<div class="liste">${l.map(a=>ligneAlim(a,act)).join('')}</div>`:`<p class="pt" style="padding-block:10px">${ongP==='fav'?'Touche le cœur en haut de la fiche d’un produit pour le garder ici.':'Les derniers produits ouverts ou mangés apparaîtront ici.'}</p>`}`;
 }
+/* Profil : cinq produits et cinq recettes au plus, le reste dans une page à part (#mes-produits, #mes-recettes) */
+const MES={produits:['Mes produits','produit','Touche le cœur en haut de la fiche d’un produit pour le garder ici.','Les derniers produits ouverts ou mangés apparaîtront ici.'],recettes:['Recettes','recette','Ouvre une recette et touche le cœur pour la garder ici.','Les recettes ouvertes ou mangées apparaîtront ici.']};
+const ongM={produits:'histo',recettes:'histo'};let qM='',depuisProfil=false,yProf=0;
+const mesListe=(q,o=ongM[q])=>q==='produits'?(o==='fav'?favoris(1):historique(1e4,1,1)):(o==='fav'?favoris():historique(1e4)).filter(a=>a.rec).map(a=>({...a,d:a.rec.t?duree(a.rec.t):'Recette'}));
+const mesPuces=q=>{const f=mesListe(q,'fav').length;return`<div class="seg" role="group" aria-label="${MES[q][0]}">${[['histo','Historique'],['fav','Favoris']].map(([k,n])=>`<button data-a="ongm" data-q="${q}" data-l="${k}" aria-pressed="${ongM[q]===k}">${n}${k==='fav'&&f?` (${f})`:''}</button>`).join('')}</div>`};
+const mesLignes=(q,l)=>l.length?`<div class="liste">${l.map(a=>ligneAlim(a,'fiche')).join('')}</div>`:`<p class="pt" style="padding-block:12px">${MES[q][ongM[q]==='fav'?2:3]}</p>`;
+function blocMes(q){const l=mesListe(q),n=l.length;return`<section class="bloc"><h2 style="margin-bottom:12px">${MES[q][0]}</h2>${mesPuces(q)}${mesLignes(q,l.slice(0,5))}${n>5?`<button class="btn sec plein" data-a="mes" data-q="${q}" style="margin-top:12px">${ongM[q]==='fav'?'Voir tous mes favoris':'Voir tout l’historique'} (${n})</button>`:''}</section>`}
+const mesTrouves=q=>{const l=mesListe(q),w=cle(qM);if(!w.length)return mesLignes(q,l);const r=l.filter(a=>{const m=cle(a.n+' '+(a.pr?.marque||a.d||''));return w.every(x=>m.some(y=>y.startsWith(x)))});return r.length?mesLignes(q,r):'<p class="note" style="margin-top:12px">Rien trouvé dans cette liste.</p>'};
+function vMes(q){const n=mesListe(q).length;
+  return`<header class="nappe"><div class="in"><button class="ret" data-a="profil">${ic('g')}Profil</button><h1>${MES[q][0]}</h1><p class="pt">${n} ${MES[q][1]}${n>1?'s':''}</p></div></header><div class="in" style="padding-block:14px">${mesPuces(q)}${n>5?`<div class="rech" style="margin-top:12px"><input id="mq" data-q="${q}" type="search" enterkeyhint="search" placeholder="Chercher dans cette liste" aria-label="Chercher dans cette liste" autocomplete="off" value="${esc(qM)}"><span class="lo">${ic('loupe')}</span></div>`:''}<div id="mz">${mesTrouves(q)}</div></div>`}
 /* Recettes à ajouter à un repas : idées pour ce repas, favoris, déjà mangées, les miennes */
 let ongR='idees';
 const CATREPAS={petitdej:'matin',dejeuner:'midi',gouter:'gouter',diner:'soir'};
@@ -719,7 +729,8 @@ function vProfil(){
   <div style="display:grid;gap:14px;margin-top:14px"><label>Alimentation<select id="regime" data-p="regime">${opt(p.regime,[['','Je mange de tout'],['pescetarien','Pescétarien'],['vegetarien','Végétarien'],['vegan','Vegan']])}</select></label><label>Activité au quotidien<select id="activite" data-p="activite">${opt(p.activite,[['','Surtout assis'],['1.6','Un peu actif, marche chaque jour'],['1.8','Très actif ou métier physique']])}</select></label></div></section>
   <section class="bloc"><h2>Repères personnels</h2><label class="li" style="padding-block:12px;font-size:16px"><input type="checkbox" data-c="reperes" ${S.reperes?'checked':''}><span>Afficher des quantités conseillées</span></label>
   ${S.reperes?`<label>Mon objectif<select id="but" data-p="but">${opt(p.but,[['','Garder mon poids'],['perdre','Perdre du poids doucement'],['vite','Perdre du poids plus vite']])}</select></label><div class="note" style="margin-top:12px">${R.manque?`Il manque : ${R.manque.join(', ')}.`:R.refus?R.refus:`<b class="num">${nb(R.k)} kcal par jour${R.main?' (réglé à la main)':''}</b><br><span class="num">${nb(R.g)} g glucides, ${nb(R.p)} g protéines, ${nb(R.l)} g lipides</span><p class="pt" style="margin-top:6px">${R.avis?R.avis+'<br>':''}Dépense estimée : ${nb(Math.round(R.dep/10)*10)} kcal.${R.rythme?` Rythme prévu : environ ${nb(R.rythme,1)} kg par mois.`:''} C'est une estimation, à ajuster selon ta faim et ta courbe.</p><button class="txt" data-a="expliquer">Comment c'est calculé</button><br><button class="txt" data-a="manuel">Ajuster moi-même</button>`}</div><p class="pt" style="margin-top:10px">Grossesse, maladie, traitement ou trouble alimentaire, présent ou passé : laisse les repères désactivés et vois un professionnel de santé.</p>`:'<p class="pt">Désactivé : tu vois seulement ce que tu manges, sans objectif.</p>'}</section>
-  <section class="bloc"><h2>Mes produits</h2>${listeProduits('fiche',1)}<button class="txt" data-a="recfav" style="margin-top:8px">Voir mes recettes favorites</button></section>
+  ${blocMes('produits')}
+  ${blocMes('recettes')}
   <section class="bloc"><h2>Sauvegarde</h2><p class="pt" style="margin-block:6px 12px">Vider les données du navigateur efface tout. Enregistre un fichier de temps en temps.</p><div class="gr"><button class="btn" data-a="exporter">Enregistrer</button><label class="btn sec" style="display:grid;place-items:center;cursor:pointer">Restaurer<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div><button class="txt" data-a="effacer" style="margin-top:8px">Tout effacer</button></section>
   <p class="pt" style="padding-block:18px">Aliments : table Ciqual 2025, Anses. Halloumi : table CoFID 2021, Public Health England. Produits de marque : Open Food Facts, licence ODbL. Additifs : EFSA, Anses, OMS, Inserm et INRAE, liens dans chaque fiche. Calories de repos : formule de Mifflin-St Jeor.</p></div>`;
 }
@@ -749,7 +760,9 @@ const A={
       $$('[data-s]',$('#sheet')).forEach(s=>s.onchange=()=>{const x=l[s.dataset.s];x.a=x.l[s.value]});
       if($('#va'))$('#va').onclick=()=>{const c=choix;let n=0;const bons=l.map((x,i)=>x.a&&[x.a,lire($(`[data-g="${i}"]`).value)]).filter(x=>x&&x[1]>0&&x[1]<=5000);if(!bons.length)return toast('Rien à ajouter');
         if(c.repas){bons.forEach(([a,g])=>mettre(c.repas,a,g));fermer();toast(`${bons.length} aliment${bons.length>1?'s':''} ajouté${bons.length>1?'s':''}`)}else{const[f,...r]=bons;r.length?toast('Un ingrédient à la fois ici'):(pile.pop(),c.cb(...f))}}}})},
-  ong:d=>{ong=d.k;chR='';rendre()},ongp:d=>{ongP=d.l;rendre()},
+  ong:d=>{ong=d.k;chR='';rendre()},ongm:d=>{ongM[d.q]=d.l;qM='';rendre()},
+  mes(d){depuisProfil=true;yProf=scrollY;qM='';location.hash='mes-'+d.q},
+  profil(){depuisProfil?history.back():location.replace('#profil')},
   cat(d){depuisRecettes=true;yRec=scrollY;affine.clear();location.hash='cat-'+d.k},
   recettes(){depuisRecettes?history.back():location.replace('#recettes')},
   affiner:d=>{affine.has(d.k)?affine.delete(d.k):affine.add(d.k);rendre()},
@@ -759,7 +772,6 @@ const A={
     S.favoris=on?S.favoris.filter(x=>x!==id):[id,...S.favoris];garder();b.setAttribute('aria-pressed',!on);toast((on?'Retiré de tes ':'Ajouté à tes ')+(id.startsWith('r:')?'recettes favorites':'produits favoris'))},
   fiche(d){if(d.id.startsWith('r:'))return ouvrirRecette(d.id.slice(2));viaScan=false;choix=null;const a=alim(d.id);if(!a)return;
     ouvrirQuantite(a,{bouton:'Ajouter à un repas',fin:versRepas,extra:d.id.startsWith('p:')?`<button class="txt" data-a="modifprod" data-id="${esc(d.id.slice(2))}">Modifier ou supprimer la fiche</button>`:''})},
-  recfav(){ong='fav';location.hash='recettes'},
   additif(d){ouvrir(nomAd(d.c),ficheAdditif(d.c),{haut:1})},
   additifs(d){ouvrir('Additifs sans alerte',`<div class="liste">${d.l.split(' ').map(ligneAd).join('')}</div>`,{haut:1})},
   nova(){ouvrir('Ultra-transformé',ficheNova(),{haut:1})},
@@ -785,7 +797,7 @@ const F={
   poids(){const d=$('#kd').value||jourStr();if(d>jourStr())return toast('Cette date est dans le futur');if(peser(lire($('#kg').value),d)){rendre();toast('Pesée enregistrée')}},
   code(){trouverCode($('#cb').value)}
 };
-document.addEventListener('input',e=>{if(e.target.id==='rq'){chR=e.target.value;$('#rz').innerHTML=chR.trim()?trouveR():decouverte()}});
+document.addEventListener('input',e=>{if(e.target.id==='mq'){qM=e.target.value;$('#mz').innerHTML=mesTrouves(e.target.dataset.q)}if(e.target.id==='rq'){chR=e.target.value;$('#rz').innerHTML=chR.trim()?trouveR():decouverte()}});
 document.addEventListener('submit',e=>{e.preventDefault();F[e.target.dataset.f]?.()});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.p){const v=d.num?lire(t.value):t.value.trim(),b={naissance:[1900,new Date().getFullYear()],taille:[100,250],cible:[25,350]}[d.p];if(b&&v!=null&&(v<b[0]||v>b[1])){toast('Valeur à vérifier');return}S.profil[d.p]=v||'';garder();if(!d.num||S.reperes)setTimeout(rendre)}
@@ -798,13 +810,13 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
 });
 
 /* ---------- démarrage ---------- */
-const V={journal:vJournal,recettes:vRecettes,suivi:vSuivi,profil:vProfil};for(const[r]of REPAS)V['repas-'+r]=()=>vRepas(r);for(const k in CATS)V['cat-'+k]=()=>vCat(k);let derniere='',depuisAccueil=false;
+const V={journal:vJournal,recettes:vRecettes,suivi:vSuivi,profil:vProfil};for(const[r]of REPAS)V['repas-'+r]=()=>vRepas(r);for(const k in CATS)V['cat-'+k]=()=>vCat(k);for(const q in MES)V['mes-'+q]=()=>vMes(q);let derniere='',depuisAccueil=false;
 function rendre(){
   const v=V[location.hash.slice(1)]?location.hash.slice(1):'journal',y=scrollY,f=document.activeElement?.id;
-  $('#vue').innerHTML=V[v]();$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+(v.startsWith('repas-')?'journal':v.startsWith('cat-')?'recettes':v)));
+  $('#vue').innerHTML=V[v]();$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+(v.startsWith('repas-')?'journal':v.startsWith('cat-')?'recettes':v.startsWith('mes-')?'profil':v)));
   const c=$('.sem [aria-current]');if(c)c.parentNode.scrollLeft=c.offsetLeft-(c.parentNode.clientWidth-c.offsetWidth)/2;
   if(v==='suivi'&&S.poids.length)dessinerCourbe();
-  scrollTo(0,v===derniere?y:v==='recettes'&&derniere.startsWith('cat-')?yRec:0);if(f&&v===derniere&&!$('#sheet').open)document.getElementById(f)?.focus({preventScroll:true});derniere=v;
+  scrollTo(0,v===derniere?y:v==='recettes'&&derniere.startsWith('cat-')?yRec:v==='profil'&&derniere.startsWith('mes-')?yProf:0);if(f&&v===derniere&&!$('#sheet').open)document.getElementById(f)?.focus({preventScroll:true});derniere=v;
 }
 addEventListener('hashchange',()=>{if(pile.length){pile.length=0;$('#sheet').close()}rendre()});
 addEventListener('resize',dessinerCourbe);
