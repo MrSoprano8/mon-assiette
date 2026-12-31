@@ -197,12 +197,67 @@ function vJournal(){
   </div></header>
   <div class="in rps">${REPAS.map(([r,n])=>{const es=S.jours[jour]?.[r]||[],k=total(es)[0],c=ok&&!es.length&&jour>=a&&conseilRepas(r,R,P);
     return`<section class="repas"><h2><a class="rpb" href="#repas-${r}" data-a="repas" data-r="${r}">${icRepas(r)}<span class="rpt"><b class="rpn">${n}${ic('d')}</b><span class="num">${es.length?`<b>${nb(k)} kcal</b>`:`<span class="pt">${c?`Repère : ${fourch(c)} kcal`:'Rien de noté'}</span>`}</span>${es.length?`<span class="pt rpl">${esc(es.map(e=>e.n).join(', '))}</span>`:''}</span></a></h2>${bi('ajouter','plus','Ajouter au '+n.toLowerCase(),`data-r="${r}"`,'plus')}</section>`}).join('')}
-  ${t[0]?plusLoin(t):''}</div>`;
+  ${t[0]?blocBilan():''}</div>`;
 }
-/* Trois repères de santé publique, les mêmes pour tous les adultes : 5 portions de 80 g, 30 g de fibres, 6 g de sel */
-function plusLoin(t){
-  const L=[['Fruits et légumes',(t.m.f||0)/80,5,x=>`${nb(x,1)} <small>portion${x>=2?'s':''}</small>`,'sur 5','var(--l)',0],['Fibres',t[5],30,x=>nb(x)+' <small>g</small>','sur 30 g','var(--g)',t.trou[5]],['Sel',t[7],6,x=>nb(x,1)+' <small>g</small>','6 g au plus','var(--doux)',t.trou[7]]];
-  return`<button class="loin" data-a="details"><span class="li entre"><b class="rpn">Au-delà des calories</b>${ic('d')}</span><span class="tr3">${L.map(([n,x,ref,f,sur,c,trou])=>`<span><span class="pt">${n}</span><b class="num">${trou?'≥ ':''}${f(x)}</b><span class="jauge"><span style="width:${Math.min(100,x/ref*100)}%;background:${c}"></span></span><span class="pt num">${sur}</span></span>`).join('')}</span><span class="pt">Vitamines, minéraux, et où les trouver</span></button>`;
+/* Bilan de la journée : au plus un point positif et deux pistes, choisis par importance.
+   Jamais de reproche. En cours de journée, on parle seulement de ce qui reste à faire. Un produit sans donnée n'est jamais jugé. */
+const POISSON=/\b(poisson|saumon|thon|cabillaud|colin|sardine|maquereau|truite|hareng|merlu|surimi|crevette|moule)s?\b/;
+const portionsFL=t=>(t.m.f||0)/80;
+/* Aliments cités dans un conseil : seulement ceux qui vont avec le régime et les goûts. Niveau : 0 vegan, 1 végétarien, 2 poisson, 3 viande */
+const citer=(l,n=3)=>{const m={vegan:0,vegetarien:1,pescetarien:2}[S.profil.regime]??3,x=l.filter(([a,v=0])=>v<=m&&permis(a)).slice(0,n).map(x=>x[0]);return x.length>1?x.slice(0,-1).join(', ')+' ou '+x.at(-1):x[0]||''};
+const phrase=(a,l,b='')=>{const c=citer(l);return c?` ${a} ${c}${b}.`:''};
+function bilan(j){
+  const es=duJour(j),t=total(es),k=t[0],R=reperes(),kg=poidsActuel(),h=new Date().getHours(),part=REPAS.map(([r])=>total(S.jours[j]?.[r]||[])[0]),nR=part.filter(x=>x>0).length;
+  const cours=j===jourStr()&&!part[3]&&h<22,bien=[],piste=[];
+  if(!cours&&(k<800||nR<2))return{cours,l:[],vide:'Peu de choses notées ce jour-là. Avec au moins deux repas, un petit bilan apparaît ici.'};
+  const B=(p,h,x)=>bien.push([p,'b',h,x]),P=(p,h,x)=>piste.push([p,'p',h,x]);
+  const fl=portionsFL(t),marque=es.some(e=>/^[po]:/.test(e.id||'')),mq=marque?' Les produits de marque ne sont pas comptés.':'',sel=t[7],fib=t[5],prot=t[1],rp=R?.p,mini=kg?.83*kg:0,su=k?t[6]*9/k:0;
+  if(cours){
+    if(sel>4)P(3,`Déjà ${nb(sel,1)} g de sel`,'Le repère est de 6 g au plus pour la journée. Pour la suite, vise plutôt du fait maison, peu salé.');
+    if(h>=12&&fl<3)P(2,fl<.5?'Pas encore de fruits et légumes':`Fruits et légumes : ${nb(fl,1)} portion${fl>=2?'s':''} pour l’instant`,'Un légume au prochain repas et un fruit te rapprocheraient des 5 portions.'+mq);
+    if(h>=14&&rp&&!t.trou[1]&&prot<rp*.35)P(1.8,'Il te reste de la place pour des protéines',`Tu en es à ${nb(prot)} g sur ${nb(rp)}.`+phrase('Ce soir, pense par exemple à :',[['poulet',3],['poisson',2],['œufs',1],['tofu'],['lentilles']]));
+    if(fl>=3)B(3,`Déjà ${nb(fl,1)} portions de fruits et légumes`,'Tu es bien parti pour atteindre les 5 portions.');
+    if(fib>=15)B(2.5,`Déjà ${nb(fib)} g de fibres`,'C’est au moins la moitié du repère de la journée.');
+    if(rp&&prot>=rp*.5)B(2,'Protéines : bien avancé',`${nb(prot)} g sur ${nb(rp)} g.`);
+    const l=[...bien.sort((a,b)=>b[0]-a[0]).slice(0,1),...piste.sort((a,b)=>b[0]-a[0]).slice(0,2)];
+    return{cours,l,vide:'Rien à signaler pour l’instant. Le bilan se précise au fil des repas.'};
+  }
+  const peu=k<(R?.k?Math.max(1000,R.k*.6):1000);
+  // Ce qui va bien
+  if(rp&&prot>=rp*.9&&prot<=rp*1.2)B(3,'Protéines : en plein dans ton repère',`${nb(prot)} g pour ${nb(rp)} g visés. Continue comme ça.`);
+  else if(mini&&prot>=mini)B(2,'Assez de protéines',`${nb(prot)} g, au-dessus du minimum conseillé pour ton poids.`);
+  if(fl>=5)B(3.2,`${nb(fl,1)} portions de fruits et légumes`,'Les 5 portions sont atteintes. Bravo.');
+  if(fib>=28)B(3.1,`${nb(fib)} g de fibres`,'Le repère de 30 g est atteint, ou presque. C’est rare, bien joué.');
+  if(R?.k&&Math.abs(k/R.k-1)<=.07)B(2.6,'Calories : tout près de ton repère',`${nb(k)} kcal pour ${nb(R.k)}.`);
+  if(sel<=6&&!t.trou[7]&&!peu)B(1.5,'Sel : sous le maximum conseillé',`${nb(sel,1)} g, pour 6 g au plus.`);
+  // Ce qui peut s'améliorer
+  if(peu)P(4,`Journée légère : ${nb(k)} kcal`,'Il manque peut-être un repas dans tes notes. Sinon, c’est peu : écoute ta faim demain, sans te restreindre.');
+  if(sel>6.5)P(2+(sel/6-1)*2,`Un peu trop de sel : ${nb(sel,1)} g`,'Le repère est de 6 g au plus. Il se cache surtout dans le pain, le fromage, les sauces et les plats préparés.');
+  if(fl<3)P(2.6-fl*.5,fl<.5?'Très peu de fruits et légumes':`Fruits et légumes : ${nb(fl,1)} portion${fl>=2?'s':''} sur 5`,'Le plus simple : un légume midi et soir, un fruit en dessert.'+mq);
+  if(!peu){
+    if(fib<18&&!t.trou[5])P(1.9,`Fibres : ${nb(fib)} g sur 30`,'Elles aident la digestion et calent bien.'+phrase('Pense à :',[['lentilles'],['pain complet'],['flocons d’avoine'],['pois chiches'],['fruits entiers']]));
+    if(mini&&prot<mini&&!t.trou[1])P(2.7,`Protéines : ${nb(prot)} g`,`Vise au moins ${nb(mini)} g pour ton poids.`+phrase('Par exemple :',[['poulet',3],['poisson',2],['œufs',1],['fromage blanc',1],['tofu'],['lentilles']]));
+    if(t[9]<450&&!t.trou[9])P(1.7,`Un peu juste en calcium : ${nb(t[9])} mg`,'Le repère est de 800 mg.'+phrase('Pour en ajouter :',[['yaourt',1],['sardines',2],['amandes'],['boisson végétale enrichie'],['eau riche en calcium']]));
+  }
+  if(su>.14)P(1.8+su,'Beaucoup de graisses saturées',`${nb(su*100)} % des calories, pour 12 % conseillés. Le beurre, le fromage, la charcuterie et les pâtisseries en apportent le plus.`);
+  const m=part.indexOf(Math.max(...part)),q=part[m]/k;
+  if(q>=.4&&m===0&&part[3]<k*.12)P(2.4,part[3]?'Gros petit déjeuner, dîner très léger':'Gros petit déjeuner, rien de noté le soir','Rien de grave en soi. Si tu as faim en soirée ou grignotes, déplace une partie du matin vers le dîner.');
+  else if(q>.55)P(1.6,`${nomRepas(REPAS[m][0])} : ${nb(q*100)} % de la journée`,'Ce n’est pas un problème si ça te convient. Si tu as faim le reste du temps, répartis un peu plus.');
+  if(R?.k&&k>R.k*1.15)P(1.5,`${nb(k-R.k)} kcal au-dessus de ton repère`,'Une journée seule ne change rien : c’est la moyenne de la semaine qui compte. Inutile de te priver demain.');
+  // Poisson et légumes secs se jugent sur la semaine, avec au moins 4 jours notés
+  const js=Array.from({length:7},(_,i)=>decale(j,-i)).filter(x=>duJour(x).length);
+  if(js.length>=4){
+    const tous=js.flatMap(duJour),ms=total(tous).m;
+    if(!(ms.p>0)&&!tous.some(e=>POISSON.test(plat0(e.n)))&&citer([['poisson',2]]))P(1.65,'Pas de poisson ces 7 derniers jours','Le conseil est d’en manger deux fois par semaine, dont un gras : sardine, maquereau ou saumon.');
+    if((ms.s||0)<100)P(1.2,'Peu de légumes secs cette semaine','Lentilles, pois chiches ou haricots rouges, deux fois par semaine : des fibres et des protéines pour pas cher.');
+  }
+  bien.sort((a,b)=>b[0]-a[0]);piste.sort((a,b)=>b[0]-a[0]);
+  return{cours,l:[...bien.slice(0,piste.length?1:2),...piste.slice(0,2)],vide:'Rien à signaler. Une journée équilibrée sur les points suivis.'};
+}
+const ICB={b:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',p:'<path d="M9.500 19h5M10.500 22h3M12 3a6 6 0 0 0-3.500 10.900c.7.500 1 1.200 1 2.100h5c0-.9.300-1.600 1-2.100A6 6 0 0 0 12 3z"/>'};
+function blocBilan(){
+  const b=bilan(jour),auj=jour===jourStr();
+  return`<section class="bil"><h2>${b.cours?'Ta journée jusqu’ici':auj?'Le bilan de ta journée':'Le bilan de la journée'}</h2>${b.l.length?`<ul>${b.l.map(([,c,h,x])=>`<li class="${c}"><i aria-hidden="true"><svg viewBox="0 0 24 24">${ICB[c]}</svg></i><div><b><span class="sr">${c==='b'?'Point fort : ':'Piste : '}</span>${h}</b><p>${x}</p></div></li>`).join('')}</ul>`:`<p>${b.vide}</p>`}<button class="det" data-a="details"><span><b>Voir le détail</b><span class="pt">Fibres, sel, vitamines, minéraux</span></span>${ic('d')}</button></section>`;
 }
 /* Page d'un repas */
 function vRepas(r){
@@ -218,10 +273,23 @@ function vRepas(r){
 }
 const SOURCES={1:'Œufs, poisson, viande, légumes secs, tofu',5:'Légumes secs, pain complet, fruits, légumes',8:'Sardine, maquereau, saumon, hareng',9:'Laitages, sardines avec arêtes, amandes, eaux calciques',10:'Boudin noir, viande rouge, lentilles, tofu',11:'Poisson, fruits de mer, laitages, sel iodé',12:'Oléagineux, chocolat noir, céréales complètes',13:'Légumes secs, pomme de terre, banane, épinards',14:'Viande, huîtres, fromage, légumes secs',15:'Foie, carotte, patate douce, beurre',16:'Poisson gras, jaune d’œuf, et le soleil',17:'Huile de tournesol ou de colza, amandes, noisettes',18:'Kiwi, agrumes, poivron, brocoli',19:'Porc, céréales complètes, légumes secs',20:'Laitages, œufs, foie, amandes',21:'Volaille, poisson, viande, céréales complètes',22:'Volaille, poisson, pomme de terre, banane',23:'Légumes verts, légumes secs, foie',24:'Viande, poisson, œufs, laitages'};
 const GROUPES=[['L’essentiel',[0,1,2,4,3,6,8,5,7]],['Minéraux',[9,10,11,12,13,14]],['Vitamines',[15,16,17,18,19,20,21,22,23,24]]],MAXI=new Set([4,6,7]);
+/* Couleur et mot pour chaque nutriment. Mode : fini (journée ou moyenne), cours (journée en cours), repas.
+   Vert : c'est bon. Jaune : en partie, ou proche du maximum. Orange : peu, ou au-dessus du maximum. Gris : données incomplètes. */
+const BON='#5f8f1c',MOYEN='#e0ac00',LOIN='#e07600';
+function statut(i,v,trou,mode){
+  const q=v/NUT[i][3],pc=`${nb(q*100)} % d’une journée`;
+  if(MAXI.has(i))return q>1?['Au-dessus',LOIN]:mode==='repas'?[pc,q>.5?MOYEN:BON]:trou?['Incomplet','var(--doux)']:q>.8?['Proche du maximum',MOYEN]:['C’est bon',BON];
+  if(mode==='repas')return[pc,BON];
+  return q>=.8?['C’est bon',BON]:trou?['Incomplet','var(--doux)']:mode==='cours'?['En cours',MOYEN]:q>=.4?['En partie',MOYEN]:['Peu',LOIN];
+}
 /* Détail lisible : une valeur, sa référence pour une journée, et les aliments qui en apportent */
-function lignesNut(t,n=1){return GROUPES.map(([g,L])=>`<section><h3>${g}</h3><div class="liste">${L.map(i=>{const x=NUT[i],v=t[i]/n,vide=t.trou?.[i]&&!t[i];
-  return`<div class="nut"><span${/^dont/.test(x[0])?' style="padding-left:16px"':''}>${x[0]}${SOURCES[i]?`<span class="pt">${SOURCES[i]}</span>`:''}</span><span class="nuv num"><b>${vide?'non connu':(t.trou?.[i]?'≥ ':'')+nb(v,x[2])+' '+x[1]}</b>${x[3]?`<span class="pt">${MAXI.has(i)?`${nb(x[3],1)} ${x[1]} au plus`:`sur ${nb(x[3],1)} ${x[1]}`}</span>`:''}</span>${x[3]?`<div class="jauge"><span style="width:${Math.min(100,v/x[3]*100)}%;background:${MAXI.has(i)?'var(--doux)':'var(--l)'}"></span></div>`:''}</div>`}).join('')}</div></section>`).join('')}
-const AIDE='<p class="pt">La barre verte est pleine quand la référence d’une journée est atteinte. La grise montre un maximum conseillé. Pas besoin de tout remplir chaque jour : c’est la moyenne sur la semaine qui compte. « ≥ » veut dire « au moins », car certains produits n’indiquent pas cette valeur.</p>';
+function lignesNut(t,n=1,mode='fini'){
+  const fl=portionsFL(t)/n,ligne=(nom,src,val,ref,q,[mot,c],dont)=>`<div class="nut"><span${dont?' style="padding-left:16px"':''}>${nom}${src?`<span class="pt">${src}</span>`:''}</span><span class="nuv num"><b>${val}</b>${ref?`<span class="pt">${ref}</span>`:''}</span>${mot?`<div class="nuj"><span class="jauge"><span style="width:${Math.min(100,q*100)}%;background:${c}"></span></span><b><i style="background:${c}"></i>${mot}</b></div>`:''}</div>`;
+  const sfl=mode==='repas'?[`${nb(fl*20)} % d’une journée`,BON]:fl>=4?['C’est bon',BON]:mode==='cours'?['En cours',MOYEN]:fl>=2?['En partie',MOYEN]:['Peu',LOIN];
+  return GROUPES.map(([g,L],gi)=>`<section><h3>${g}</h3><div class="liste">${gi?'':ligne('Fruits et légumes','Hors produits de marque',`${nb(fl,1)} portion${fl>=2?'s':''}`,'sur 5',fl/5,sfl)}${L.map(i=>{const x=NUT[i],v=t[i]/n,trou=t.trou?.[i],vide=trou&&!t[i];
+    return ligne(x[0],SOURCES[i],vide?'non connu':(trou?'≥ ':'')+nb(v,x[2])+' '+x[1],x[3]?(MAXI.has(i)?`${nb(x[3],1)} ${x[1]} au plus`:`sur ${nb(x[3],1)} ${x[1]}`):'',v/x[3],x[3]&&!vide?statut(i,v,trou,mode):[],/^dont/.test(x[0]))}).join('')}</div></section>`).join('')}
+const aide=mode=>{const p=(c,m)=>`<span><i style="background:${c}"></i>${m}</span>`;
+  return`<div class="leg">${mode==='repas'?p(BON,'Part apportée par ce repas')+p(MOYEN,'Plus de la moitié du maximum')+p(LOIN,'Au-dessus du maximum'):p(BON,'C’est bon')+p(MOYEN,mode==='cours'?'En cours, ou proche du maximum':'En partie, ou proche du maximum')+p(LOIN,mode==='cours'?'Au-dessus du maximum':'Peu, ou au-dessus du maximum')+p('var(--doux)','Données incomplètes')}</div><p class="pt">Pas besoin d’avoir tout en vert chaque jour : c’est la moyenne de la semaine qui compte. « ≥ » veut dire « au moins », car certains produits n’indiquent pas cette valeur.</p>`};
 
 /* ---------- ajout d'aliments ---------- */
 let choix=null; // {titre, cb(aliment,g), sansRecettes}
@@ -647,8 +715,8 @@ const A={
   entree(d){const l=S.jours[jour][d.r],e=l[d.i];choix={repas:d.r};
     ouvrirQuantite({...e,d:'',u:'',q:e.g,pr:e.id.startsWith('p:')?S.produits.find(p=>'p:'+p.id===e.id&&p.code):null},{g:e.g,bouton:'Enregistrer',extra:`<label>Repas<select id="er">${opt(d.r,REPAS)}</select></label><button class="txt" data-a="enlever" data-r="${d.r}" data-i="${d.i}">Retirer du repas</button>`,fin(a,g){const r=$('#er').value;e.g=g;if(r!==d.r){l.splice(d.i,1);(S.jours[jour][r]??=[]).push(e)}garder();fermer()}})},
   enlever:d=>{S.jours[jour][d.r].splice(d.i,1);garder();fermer();toast('Retiré')},
-  details(d){const t=total(d.r?S.jours[jour]?.[d.r]||[]:duJour(jour));ouvrir(d.r?nomRepas(d.r):nomJour(jour),`${AIDE}${lignesNut(t)}`,{haut:1})},
-  moyennes(){const js=semaine().filter(j=>duJour(j).length);ouvrir('Moyenne par jour',`<p class="pt">Sur ${js.length} jour${js.length>1?'s':''} noté${js.length>1?'s':''}.</p>${AIDE}${lignesNut(total(js.flatMap(duJour)),js.length)}`,{haut:1})},
+  details(d){const mo=d.r?'repas':bilan(jour).cours?'cours':'fini',t=total(d.r?S.jours[jour]?.[d.r]||[]:duJour(jour));ouvrir(d.r?nomRepas(d.r):nomJour(jour),aide(mo)+lignesNut(t,1,mo),{haut:1})},
+  moyennes(){const js=semaine().filter(j=>duJour(j).length);ouvrir('Moyenne par jour',`<p class="pt">Sur ${js.length} jour${js.length>1?'s':''} noté${js.length>1?'s':''}.</p>${aide('fini')}${lignesNut(total(js.flatMap(duJour)),js.length)}`,{haut:1})},
   rescan(){pile.pop();A.scan({},1)},
   scan(d,s){scanSuite=s===1;ouvrir('Scanner',`<div class="cadre"><video id="vid" playsinline muted></video></div><p id="sm">Démarrage de la caméra…</p><form data-f="code" class="li"><input id="cb" inputmode="numeric" placeholder="Ou tape les chiffres" aria-label="Chiffres du code-barres" autocomplete="off"><button class="btn">Chercher</button></form>`,{scan:1,pret:scanner})},
   etiquette(d){if(!d.code)viaScan=false;ouvrir("Lire l'étiquette",`<p>Cadre seulement le tableau nutritionnel, bien droit et net. La photo reste dans ton téléphone.</p><label class="btn plein" style="display:block;cursor:pointer;font-size:16px">Prendre ou choisir une photo<input type="file" id="ph" data-code="${esc(d.code||'')}" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label><p id="em" class="pt" role="status"></p>`,{passage:1})},
