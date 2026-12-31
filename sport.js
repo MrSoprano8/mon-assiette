@@ -93,12 +93,56 @@ function conseilSport(w){
   if(b){const r=b-w.eq;return['b',w.eq?`Encore ${dureeS(Math.ceil(r/5)*5)} modérées pour ton objectif`:'C’est un bon début',w.eq?`Ou ${dureeS(Math.ceil(r/10)*5)} d’effort intense. À répartir comme tu veux, même par petits bouts.`:'Les efforts légers et le renforcement font du bien. Ils ne comptent pas dans les minutes modérées.']}
   return['b','C’est noté',`${dureeS(w.min)} d’activité sur 7 jours. Chaque séance compte, même courte.`];
 }
+/* ---------- icônes ----------
+   Une par sport : [couleur du fond, emoji du téléphone] ou, quand aucun emoji ne convient, un dessin maison (commence par « < »). */
+const T='fill="none" stroke-linecap="round" stroke-linejoin="round"',N='#2a1530';
+const RAQ=(c,trous)=>`<g transform="rotate(38 24 24)"><path d="M21.500 27h5v13a2.500 2.500 0 0 1-5 0z" fill="${N}"/><path d="M24 5c7 0 11 5 11 11 0 7-5 11-8.500 14h-5C18 27 13 23 13 16 13 10 17 5 24 5z" fill="${c}"/>${trous}</g>`;
+const TROUS='<g fill="#fff"><circle cx="19.500" cy="12.500" r="1.500"/><circle cx="24" cy="12.500" r="1.500"/><circle cx="28.500" cy="12.500" r="1.500"/><circle cx="19.500" cy="17.500" r="1.500"/><circle cx="24" cy="17.500" r="1.500"/><circle cx="28.500" cy="17.500" r="1.500"/><circle cx="24" cy="22" r="1.500"/></g>';
+const ROUES=`<g ${T} stroke="${N}" stroke-width="3"><circle cx="13" cy="31" r="7.500"/><circle cx="35" cy="31" r="7.500"/><path d="M13 31l6-13h12l4 13M19 18l6 13h-12M25 31l6-13M31 18l-1-5h5M16 15h6"/></g>`;
+const ICS={
+marche:['#ffdcae','🚶'],course:['#ffc9a3','🏃'],velo:['#ffdcae','🚴'],velec:['#ffdcae',ROUES+'<path d="M27 2l-7 9h5l-2 7 8-10h-5z" fill="#d8432e"/>'],vtt:['#cfe3b4','🚵'],
+velappart:['#ddcdf2',`<g ${T} stroke="${N}" stroke-width="3.200"><circle cx="16" cy="29" r="8"/><path d="M8 41h32M16 37v4M34 41V19M29 18h10M34 28L16 29M20 21l-3-11h7"/></g><circle cx="16" cy="29" r="3" fill="#d8432e"/>`],
+rando:['#cfe3b4','🥾'],nordique:['#cfe3b4',`<g ${T} stroke="${N}" stroke-width="3"><path d="M15 9l-6 30M33 9l6 30"/></g><g ${T} stroke="#d8432e" stroke-width="5"><path d="M15.500 7l-1.300 6M32.500 7l1.300 6"/></g><path d="M6 36h7M35 36h7" ${T} stroke="${N}" stroke-width="3"/><path d="M18 30c2 1.500 4 1 5-1 1 3 3 4 6 5 2 .5 2.500 2 2.500 4H18z" fill="#fff"/><path d="M17.500 36.500h14.500v3H17.500z" fill="#56803a"/>`],
+tennis:['#dcefa6','🎾'],padel:['#a9dcf0',RAQ('#1f6fa8',TROUS)+'<circle cx="11" cy="13" r="5" fill="#d6e83a"/><path d="M7.500 10c3 1 4 4 3 8" fill="none" stroke="#fff" stroke-width="1.500"/>'],
+muscu:['#ddcdf2','🏋️'],corps:['#ddcdf2','💪'],circuit:['#ddcdf2','⏱️'],natation:['#a9dcf0','🏊'],
+aquagym:['#a9dcf0',`<circle cx="24" cy="14" r="6" fill="#a8623c"/><path d="M18 13a6 6 0 0 1 12 0z" fill="#d8432e"/><g ${T} stroke="#a8623c" stroke-width="4.500"><path d="M18 26L9 16M30 26l9-10"/></g><path d="M16 30c0-7 4-8 8-8s8 1 8 8z" fill="#d8432e"/><path d="M4 30c4-4 7-4 10 0 3 4 7 4 10 0 3-4 7-4 10 0 3 4 7 4 10 0v14H4z" fill="#2b86b8"/>`],
+foot:['#cfe3b4','⚽'],futsal:['#cfe3b4','🥅'],basket:['#ffc9a3','🏀'],hand:['#ffc9a3','🤾'],rugby:['#cfe3b4','🏉'],volley:['#ffe49a','🏐'],badminton:['#dcefa6','🏸'],
+squash:['#dcefa6',`<g transform="rotate(38 24 24)"><path d="M24 26v15" stroke="${N}" stroke-width="4" stroke-linecap="round"/><ellipse cx="24" cy="15" rx="8.500" ry="10.500" fill="#fff" stroke="#d8432e" stroke-width="3"/><path d="M20 7v16M24 5v20M28 7v16M16 11h16M16 15h16M16 19h16" stroke="#b9a9bf" stroke-width="1"/></g><circle cx="11" cy="14" r="4" fill="${N}"/>`],
+pingpong:['#f8bfb0','🏓'],pickleball:['#dcefa6',`<g transform="rotate(38 24 24)"><path d="M21.500 27h5v13a2.500 2.500 0 0 1-5 0z" fill="${N}"/><rect x="14" y="5" width="20" height="24" rx="6" fill="#56803a"/></g><circle cx="12" cy="14" r="6.500" fill="#ffd45c"/><g fill="#b98a10"><circle cx="10" cy="12" r="1.200"/><circle cx="14" cy="12" r="1.200"/><circle cx="12" cy="16" r="1.200"/></g>`],
+fitness:['#ddcdf2','🤸'],zumba:['#f7cfe1','🎶'],danse:['#f7cfe1','💃'],yoga:['#f7cfe1','🧘'],
+pilates:['#f7cfe1',`<rect x="4" y="36" width="40" height="5" rx="2.500" fill="#6b4a8f"/><circle cx="11" cy="24" r="5" fill="#a8623c"/><g ${T} stroke-width="5.500"><path d="M15 29l8 5" stroke="#d8432e"/><path d="M23 34L38 17" stroke="${N}"/></g><path d="M17 28l13-4" ${T} stroke="#a8623c" stroke-width="3.500"/>`],
+elliptique:['#ddcdf2',`<g ${T} stroke="${N}" stroke-width="3.200"><path d="M6 42h36M12 42v-7M35 42V14M35 14l-6-5M12 35l22-3M20 41l9-29"/></g><circle cx="12" cy="31" r="6" fill="#d8432e"/><rect x="31" y="9" width="9" height="6" rx="2" fill="#2b86b8"/>`],
+rameur:['#ddcdf2','🚣'],escaliers:['#ffdcae',`<path d="M6 42V34h9v-8h9v-8h9v-8h9v32z" fill="#8a5a3b"/><path d="M7 25L23 9M23 9h-8M23 9v8" ${T} stroke="#d8432e" stroke-width="3.500"/>`],
+corde:['#ddcdf2',`<path d="M9 31C-3 -4 51 -4 39 31" ${T} stroke="${N}" stroke-width="2.600"/><g ${T} stroke="#d8432e" stroke-width="5.500"><path d="M9 31l1.500 7M39 31l-1.500 7"/></g><path d="M16 24c2 1.500 4 1 5.500-1 1 3.500 4 5 7.500 6 3 .8 4 2 4 5H16z" fill="#fff"/><path d="M15.500 34H33.500v3.500H15.500z" fill="#f0a028"/><path d="M19 42h3M27 42h3" ${T} stroke="${N}" stroke-width="2.200"/>`],
+boxe:['#f8bfb0','🥊'],martial:['#f8bfb0','🥋'],escalade:['#cfe3b4','🧗'],roller:['#f7cfe1','🛼'],patin:['#d3e7f7','⛸️'],ski:['#d3e7f7','⛷️'],skifond:['#d3e7f7','🎿'],
+raquettes:['#d3e7f7',`<g transform="rotate(14 24 24)"><g fill="#fff" stroke="#d8432e" stroke-width="3"><path d="M15 5c5 0 7 5 7 11s-2 11-4 15l-3 10-3-10c-2-4-4-9-4-15S10 5 15 5z"/><path d="M34 5c5 0 7 5 7 11s-2 11-4 15l-3 10-3-10c-2-4-4-9-4-15S29 5 34 5z"/></g><path d="M9 15h12M10 23h10M28 15h12M29 23h10" stroke="${N}" stroke-width="2.200"/></g>`],
+kayak:['#a9dcf0','🛶'],surf:['#a9dcf0','🏄'],cheval:['#cfe3b4','🐎'],golf:['#cfe3b4','⛳'],autre:['#ffe49a','⭐']};
+const icS=(k,cl='')=>{const[c,x]=ICS[k]||ICS.autre;return`<span class="ics ${cl}" style="background:${c}" aria-hidden="true">${x[0]==='<'?`<svg viewBox="0 0 48 48">${x}</svg>`:x}</span>`};
 /* ---------- affichage ---------- */
-const icSport='<svg class="icr" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#8fc7d6"/><path d="M8 17c3 2 6 1.500 8-1.500l3-2.500c2 5 6 8.500 12 10 5 1.300 9 2.500 9 7v2H8z" fill="#fff"/><path d="M8 26c8 0 12 4 18 4h14v2H8z" fill="#f0a028"/><path d="M7 32h34v1.500a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#2a1530"/><path d="M21 19l3.500-2.500M24.500 22l3.300-2.700M28.500 24l2.700-2.800" stroke="#d8432e" stroke-width="2.200" stroke-linecap="round"/></svg>';
+const icSport='<svg class="icr" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="24" fill="#fff"/><g transform="translate(5 5) scale(.8)"><path d="M8 17c3 2 6 1.500 8-1.500l3-2.500c2 5 6 8.500 12 10 5 1.300 9 2.500 9 7v2H8z" fill="#5fb3c9"/><path d="M8 26c8 0 12 4 18 4h14v2H8z" fill="#f0a028"/><path d="M7 32h34v1.500a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#2a1530"/><path d="M21 19l3.500-2.500M24.500 22l3.300-2.700M28.500 24l2.700-2.800" stroke="#d8432e" stroke-width="2.200" stroke-linecap="round"/></g></svg>';
 const totS=l=>{const k=l.map(kcalS).filter(x=>x!=null),t=k.reduce((a,b)=>a+b,0);return k.length?`${k.length<l.length?'au moins':'environ'} ${rondS(t)} kcal`:''};
+const minS=l=>l.reduce((s,e)=>s+e.min,0);
+/* La semaine montrée finit aujourd'hui, sauf si on regarde un jour plus ancien. */
+const finSem=()=>{const a=jourStr();return jour>decale(a,-7)?a:jour};
+/* Carte de l'accueil : autre couleur, autre forme et bouton écrit, pour ne pas la confondre avec un repas. */
 function blocSport(){
-  const l=seances(jour),w=semSport(jour),t=totS(l);
-  return`<section class="repas"><h2><a class="rpb" href="#sport" data-a="sport">${icSport}<span class="rpt"><b class="rpn">Sport${ic('d')}</b>${l.length?`<b>${dureeS(l.reduce((s,e)=>s+e.min,0))}${t?`<span class="pt"> · ${t}</span>`:''}</b>`:'<span class="pt">Rien de noté</span>'}${w.l.length?`<span class="pt rpl">${resumeSem(w)}</span>`:''}</span></a></h2>${bi('sportPlus','plus','Ajouter du sport','','plus')}</section>`;
+  const l=seances(jour),w=semSport(finSem()),t=totS(l);
+  return`<section class="spo"><div class="li"><h2 class="grow"><a class="spa" href="#sport" data-a="sport">${icSport}<span><b class="rpn">Sport${ic('d')}</b><span class="spt">${l.length?`${dureeS(minS(l))}${t?`, ${t}`:''}`:w.l.length?resumeSem(w):'Rien de noté'}</span></span></a></h2><button class="spb" data-a="sportPlus" aria-label="Ajouter une séance de sport">+ Séance</button></div>
+  ${l.length?`<div class="spl">${l.map(e=>`<span>${icS(e.a,'mi')}<b>${esc(nomS(e))}</b> ${dureeS(e.min)}</span>`).join('')}</div><p class="spt">${resumeSem(w)}</p>`:''}</section>`;
+}
+/* Sept jours en barres, avec l'icône du sport le plus long de chaque jour. Toucher un jour l'affiche. */
+function bandeSport(){
+  const f=finSem(),js=Array.from({length:7},(_,i)=>decale(f,i-6)).map(j=>[j,seances(j)]),mx=Math.max(30,...js.map(x=>minS(x[1])));
+  return`<div class="sbd" role="group" aria-label="Choisir le jour">${js.map(([j,l])=>{const m=minS(l),g=l.slice().sort((a,b)=>b.min-a.min)[0],d=versDate(j);
+    return`<button data-a="jour" data-j="${j}" ${j===jour?'aria-current="date"':''} aria-label="${dateLongue(j)}, ${m?dureeS(m):'pas de sport'}"><span class="sbh"><i style="height:${m?Math.max(8,m/mx*100):0}%"></i></span>${g?icS(g.a,'mi'):'<span class="ics mi no"></span>'}<span>${j===jourStr()?'auj.':d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')}</span></button>`}).join('')}</div>`;
+}
+/* Le mois du jour affiché : totaux, puis les sports pratiqués, du plus long au plus court. */
+function moisSport(){
+  const m=jour.slice(0,7),l=S.sport.filter(e=>e.d.startsWith(m));if(!l.length)return'';
+  const g=new Map;for(const e of l){const n=nomS(e),x=g.get(n)||{a:e.a,n,min:0,c:0,km:0};x.min+=e.min;x.c++;x.km+=e.km||0;g.set(n,x)}
+  const t=[...g.values()].sort((a,b)=>b.min-a.min),js=new Set(l.map(e=>e.d)).size,st=(v,n)=>`<div><b class="num">${v}</b><span>${n}</span></div>`;
+  return`<section class="smo"><h2>${maj1(versDate(jour).toLocaleDateString('fr-FR',{month:'long',year:m.slice(0,4)===jourStr().slice(0,4)?undefined:'numeric'}))}</h2><div class="sst">${st(dureeS(minS(l)),'d’activité')}${st(l.length,'séance'+(l.length>1?'s':''))}${st(js,js>1?'jours actifs':'jour actif')}</div>
+  <div class="liste">${t.slice(0,5).map(x=>`<div class="smr">${icS(x.a)}<span><b>${esc(x.n)}</b><span class="pt">${x.c} séance${x.c>1?'s':''}${x.km?`, ${nb(x.km,1)} km`:''}</span><span class="jauge"><span style="width:${x.min/t[0].min*100}%"></span></span></span><b class="num">${dureeS(x.min)}</b></div>`).join('')}</div></section>`;
 }
 function semaineSport(j){
   const w=semSport(j),b=butSport(),[c,h,x]=conseilSport(w);
@@ -107,18 +151,21 @@ function semaineSport(j){
 function vSport(){
   const l=seances(jour),R=reperes(),B=bonusSport(jour,R),act=+S.profil.activite||1.4,t=totS(l);
   const mot=!l.length||!R?.k?'':B?`Ton repère du jour monte de ${nb(B)} kcal. C’est moins que la dépense de la séance, et c’est voulu.`:R.main||S.sportAjout===false?'':act>=1.8?'Ton réglage « Très actif » compte déjà le sport : ton repère ne change pas.':act>=1.6&&l.every(e=>sport(e.a).q)?'Ton réglage « Un peu actif » compte déjà la marche et le vélo : ton repère ne change pas.':'';
-  return`<header class="nappe"><div class="in"><button class="ret" data-a="accueil">${ic('g')}Journal</button><div class="li rpe">${icSport}<div class="grow"><h1>Sport</h1><p class="pt">${esc(nomJour(jour))}</p></div></div>${l.length?`<div class="li wrap" style="align-items:baseline;gap:8px;margin-top:16px"><span class="gros num" style="font-size:44px">${dureeS(l.reduce((s,e)=>s+e.min,0))}</span>${t?`<b>${t}</b>`:''}</div>`:''}</div></header>
-  <div class="in rpp">${l.length?`<div class="liste">${l.map(e=>{const k=kcalS(e);return`<button class="prod sp" data-a="sportModif" data-id="${e.id}"><span><b class="nomp">${esc(nomS(e))}</b><span class="pt num">${dureeS(e.min)}${e.km?`, ${nb(e.km,2)} km`:''} · ${EFFORT[e.i].toLowerCase()}</span></span><span class="num kc">${k==null?'<span class="pt">calories<br>inconnues</span>':`<b>${e.kcal!=null?nb(k):'≈ '+rondS(k)}</b><span class="pt">kcal</span>`}</span></button>`}).join('')}</div>${mot?`<p class="note">${mot}</p>`:''}`:'<p class="vide">Rien de noté ce jour-là.</p>'}
-  <button class="btn plein" data-a="sportPlus">+ Ajouter du sport</button>
-  <section style="margin-top:14px"><h2 style="margin-bottom:6px">Ces 7 derniers jours</h2>${semaineSport(jour)}</section>
+  const auj=jour===jourStr(),sem=semSport(finSem());
+  return`<header class="nappe spn"><div class="in"><button class="ret" data-a="accueil">${ic('g')}Journal</button><div class="li" style="margin-top:6px"><div class="grow"><h1>Sport</h1><p class="pt">${esc(dateLongue(jour))}</p>${auj?'':`<button class="retj" data-a="jour" data-j="${jourStr()}">Revenir à aujourd'hui</button>`}</div>${l.length?`<div class="spi">${[...new Set(l.map(e=>e.a))].slice(0,3).map(k=>icS(k,'gd')).join('')}</div>`:icSport}</div>
+  ${l.length?`<div class="li wrap" style="align-items:baseline;gap:8px;margin-top:12px"><span class="gros num" style="font-size:44px">${dureeS(minS(l))}</span>${t?`<b>${t}</b>`:''}</div>`:''}</div></header>
+  <div class="in rpp"><section><h2>${esc(titreJour(jour))}</h2>${l.length?`<div class="liste">${l.map(e=>{const k=kcalS(e);return`<button class="prod sp" data-a="sportModif" data-id="${e.id}">${icS(e.a)}<span><b class="nomp">${esc(nomS(e))}</b><span class="pt num">${dureeS(e.min)}${e.km?`, ${nb(e.km,2)} km`:''} · ${EFFORT[e.i].toLowerCase()}</span></span><span class="num kc">${k==null?'<span class="pt">calories<br>inconnues</span>':`<b>${e.kcal!=null?nb(k):'≈ '+rondS(k)}</b><span class="pt">kcal</span>`}</span></button>`}).join('')}</div>${mot?`<p class="note">${mot}</p>`:''}`:`<p class="pt" style="margin-top:4px">${auj?'Rien de noté pour le moment. Une marche compte aussi.':'Rien de noté ce jour-là.'}</p>`}
+  <button class="btn plein" style="margin-top:12px" data-a="sportPlus">+ Ajouter une séance</button></section>
+  <section class="ssm"><h2>${finSem()===jourStr()?'Ces 7 derniers jours':'7 jours, jusqu’à cette date'}</h2>${sem.l.length?bandeSport():''}${semaineSport(finSem())}</section>
+  ${moisSport()}
   <button class="btn sec plein" data-a="sportRegler">Régler mon objectif</button><button class="txt" data-a="sportInfo">D’où viennent ces chiffres</button></div>`;
 }
-const ligneS=s=>`<button class="vr" style="margin:0" data-a="sportChoix" data-k="${s.k}">${esc(s.n)}${ic('d')}</button>`;
+const ligneS=s=>`<button class="vr" style="margin:0" data-a="sportChoix" data-k="${s.k}">${icS(s.k,'mi')}<span class="grow">${esc(s.n)}</span>${ic('d')}</button>`;
 function trouverS(q){const w=cle(q);return SPORTS.filter(s=>s.k!=='autre'&&w.every(x=>cle(s.n+' '+(s.m||'')).some(y=>y.startsWith(x))))}
 function listeS(q){
-  if(q.trim()){const l=trouverS(q);return(l.length?'':'<p class="pt">Pas dans la liste. Tu peux le noter quand même.</p>')+l.map(ligneS).join('')+`<button class="vr" style="margin:0" data-a="sportChoix" data-k="autre" data-n="${esc(q.trim().slice(0,40))}">Autre : ${esc(q.trim().slice(0,40))}${ic('d')}</button>`}
+  if(q.trim()){const l=trouverS(q);return(l.length?'':'<p class="pt">Pas dans la liste. Tu peux le noter quand même.</p>')+l.map(ligneS).join('')+`<button class="vr" style="margin:0" data-a="sportChoix" data-k="autre" data-n="${esc(q.trim().slice(0,40))}">${icS('autre','mi')}<span class="grow">Autre : ${esc(q.trim().slice(0,40))}</span>${ic('d')}</button>`}
   const vus=new Set,der=S.sport.slice().sort((a,b)=>a.d<b.d?1:-1).filter(e=>{const k=nomS(e);return!vus.has(k)&&vus.add(k)}).slice(0,4);
-  return(der.length?`<h3>Mes derniers</h3>${der.map(e=>`<button class="vr" style="margin:0" data-a="sportChoix" data-k="${e.a}" data-id="${e.id}"><span>${esc(nomS(e))}<span class="pt" style="display:block;font-weight:400">${dureeS(e.min)}</span></span>${ic('d')}</button>`).join('')}<h3 style="margin-top:8px">Tous les sports</h3>`:'')+SPORTS.map(ligneS).join('');
+  return(der.length?`<h3>Mes derniers</h3>${der.map(e=>`<button class="vr" style="margin:0" data-a="sportChoix" data-k="${e.a}" data-id="${e.id}">${icS(e.a,'mi')}<span class="grow">${esc(nomS(e))}<span class="pt" style="display:block;font-weight:400">${dureeS(e.min)}</span></span>${ic('d')}</button>`).join('')}<h3 style="margin-top:8px">Tous les sports</h3>`:'')+SPORTS.map(ligneS).join('');
 }
 /* Saisie d'une séance : e = séance à modifier, m = séance reprise comme modèle */
 function formSport(k,{e,m,n}={}){

@@ -769,7 +769,7 @@ function vSuivi(){
 
 /* Apparence : réglage de cet appareil, gardé à part des repas. Vide = suit le téléphone. index.html l'applique avant l'affichage. */
 const SOMBRE=matchMedia('(prefers-color-scheme:dark)'),theme=()=>document.documentElement.dataset.theme||'';
-const barre=()=>{$('meta[name=theme-color]').content=(theme()||(SOMBRE.matches?'dark':'light'))==='dark'?'#472050':'#ffd45c'};
+const barre=()=>{$('meta[name=theme-color]').content=(theme()||(SOMBRE.matches?'dark':'light'))==='dark'?(location.hash==='#sport'?'#123c49':'#472050'):location.hash==='#sport'?'#bfe4ee':'#ffd45c'};
 SOMBRE.addEventListener?.('change',barre);barre();
 /* ---------- profil ---------- */
 const opt=(v,l)=>l.map(([k,n])=>`<option value="${k}" ${String(v??'')===k?'selected':''}>${n}</option>`).join('');
@@ -869,7 +869,7 @@ function rendre(){
   const v=V[location.hash.slice(1)]?location.hash.slice(1):'journal',y=scrollY,f=document.activeElement?.id;
   $('#vue').innerHTML=V[v]();$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+(v==='sport'||v.startsWith('repas-')?'journal':v.startsWith('cat-')?'recettes':v.startsWith('mes-')?'profil':v)));
   const c=$('.sem [aria-current]');if(c)c.parentNode.scrollLeft=c.offsetLeft-(c.parentNode.clientWidth-c.offsetWidth)/2;
-  if(v==='suivi'&&S.poids.length)dessinerCourbe();
+  if(v==='suivi'&&S.poids.length)dessinerCourbe();barre();
   scrollTo(0,v===derniere?y:v==='recettes'&&derniere.startsWith('cat-')?yRec:v==='profil'&&derniere.startsWith('mes-')?yProf:0);if(f&&v===derniere&&!$('#sheet').open)document.getElementById(f)?.focus({preventScroll:true});derniere=v;
 }
 addEventListener('hashchange',()=>{if(pile.length){pile.length=0;$('#sheet').close()}rendre()});
