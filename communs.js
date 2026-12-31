@@ -1,5 +1,7 @@
 // Aliments courants : [code Ciqual, nom simple, portion habituelle, grammes]
 // Ils passent en tête de la recherche. Ajoute les tiens ici si tu veux.
+/* Halloumi, absent de la table Ciqual : valeurs de la table britannique CoFID 2021 (Public Health England). Même ordre que CIQUAL, vide = inconnu. */
+CIQUAL.push([990001,"Halloumi, fromage à griller","",313,24,1.7,24,1.7,0,17,3,,794,0,60,40,88,3.7,322,0.2,0.6,0,0.03,0.39,0.1,0.1,40,0.5]);
 const COMMUNS=[
 [7001,'Baguette, pain blanc','quart de baguette',62],[7110,'Pain complet','tranche',40],[7100,'Pain de campagne','tranche',40],[7200,'Pain de mie','tranche',25],[7111,'Pain de mie complet','tranche',25],[7180,'Pain pita','pain',60],[7815,'Tortilla de blé (wrap)','galette',60],[7004,'Pain grillé','tranche',30],
 [7620,'Croissant','croissant',60],[7730,'Pain au chocolat','pièce',70],[7740,'Brioche','tranche',40],[32140,"Flocons d'avoine",'bol',50],[32141,'Muesli','bol',50],[32005,'Corn flakes','bol',40],[24015,'Petit beurre','biscuit',8],[23799,'Crêpe nature','crêpe',45],[23801,'Galette de sarrasin','galette',70],
@@ -16,5 +18,5 @@ const COMMUNS=[
 [17270,"Huile d'olive",'c. à soupe',10],[17130,'Huile de colza','c. à soupe',10],[16400,'Beurre doux','noisette',10],[16402,'Beurre demi-sel','noisette',10],[11054,'Mayonnaise','c. à soupe',15],[11008,'Ketchup','c. à soupe',15],[11013,'Moutarde','c. à café',5],[11104,'Sauce soja','c. à soupe',15],[11018,'Vinaigre','c. à soupe',14],[18041,'Lait de coco','petite brique',200],
 [31008,'Miel','c. à café',8],[31016,'Sucre blanc','c. à café',5],[31024,'Confiture de fraise','c. à soupe',20],[31032,'Pâte à tartiner','c. à soupe',20],[31005,'Chocolat noir','carré',10],[31074,'Chocolat noir 70 %','carré',10],[31034,"Sirop d'érable",'c. à soupe',20],[39515,'Glace','boule',50],[24684,'Cookie au chocolat','cookie',25],
 [18066,'Eau','verre',200],[18004,'Café','tasse',100],[18020,'Thé','tasse',200],[2070,"Jus d'orange",'verre',200],[18018,'Cola','canette',330],[18060,'Cola sans sucres','canette',330],[5214,'Vin rouge','verre',125],[5215,'Vin blanc','verre',125],
-[25404,'Pizza margherita','demi-pizza',200],[9440,'Farine de blé','c. à soupe',12],[9540,'Farine de sarrasin','c. à soupe',12]
+[990001,'Halloumi','tranche',30],[25404,'Pizza margherita','demi-pizza',200],[9440,'Farine de blé','c. à soupe',12],[9540,'Farine de sarrasin','c. à soupe',12]
 ];
