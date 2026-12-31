@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon assiette</title>
+<meta name="claude:search" content="Application de suivi nutritionnel en français : journal des repas au gramme près, recherche dans la table Ciqual, scan de code-barres, lecture d'étiquette, recettes, stock, liste de courses et courbe de poids. Fond jaune et assiette dessinée. Alternative gratuite aux applis de comptage de calories.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffd45c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="vue"></main>
+<nav id="nav" aria-label="Rubriques">
+<a href="#journal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>Journal</a>
+<a href="#recettes"><svg viewBox="0 0 24 24"><path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 11h20M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>Recettes</a>
+<a href="#suivi"><svg viewBox="0 0 24 24"><path d="M3 20h18M4 15l5-5 4 3 7-8"/></svg>Suivi</a>
+<a href="#profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/></svg>Profil</a>
+</nav>
+<dialog id="sheet" aria-label="Panneau"></dialog>
+<div id="toast" role="status"></div>
+<script src="aliments.js"></script>
+<script src="communs.js"></script>
+<script src="recettes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
