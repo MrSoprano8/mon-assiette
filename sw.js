@@ -1,5 +1,5 @@
 // Fait marcher l'appli sans réseau. Change le numéro à chaque mise à jour des fichiers.
-const V='assiette-6',F=['./','index.html','style.css','app.js','aliments.js','communs.js','recettes.js','idees.js','additifs.js','zxing.min.js','gabarito.woff2','figtree.woff2','manifest.webmanifest','icone-192.png','icone-512.png'];
+const V='assiette-7',F=['./','index.html','style.css','app.js','aliments.js','communs.js','recettes.js','idees.js','additifs.js','zxing.min.js','gabarito.woff2','figtree.woff2','manifest.webmanifest','icone-192.png','icone-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x.startsWith('assiette-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);

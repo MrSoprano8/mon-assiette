@@ -245,7 +245,7 @@ function voirIdee(d){
     $$('[data-ot]',z).forEach(b=>b.onclick=()=>{const av=d.sans;d.sans=new Set(av).add(b.dataset.ot);const y=composer(d);if(!y){d.sans=av;return toast('Pas d’autre choix pour cet ingrédient')}x=y;peindre()});
     $('#ok').onclick=()=>garderRecette(x.r)}});
 }
-function garderRecette(r){S.recettes.push(r);garder();pile.length=0;ouvrirRecette(r.id);toast('Gardée dans « Mes recettes »')}
+function garderRecette(r){S.recettes.push(r);garder();if(enAjout()){versAjout(alim('r:'+r.id));return toast('Gardée dans « Mes recettes »')}pile.length=0;ouvrirRecette(r.id);toast('Gardée dans « Mes recettes »')}
 
 /* ---------- IA du téléphone : aller et retour ---------- */
 function texteIA(s){
