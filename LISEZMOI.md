@@ -17,8 +17,9 @@ Le code est public, mais tes repas, ton poids et ton profil restent dans le navi
 - `aliments.js` : 3 286 aliments de la table Ciqual 2025 (Anses).
 - `communs.js` : aliments mis en avant et portions habituelles. Facile à compléter.
 - `recettes.js` : recettes de départ. Facile à compléter.
+- `additifs.js` : noms des additifs et évaluation EFSA.
 - `app.js` : toute la logique. `style.css` : les couleurs et la mise en page.
-- `sw.js` : fonctionnement hors ligne. Change `assiette-1` en `assiette-2` à chaque mise à jour.
+- `sw.js` : fonctionnement hors ligne. Augmente le numéro (`assiette-2`, `assiette-3`…) à chaque mise à jour.
 
 ## Sources
 
